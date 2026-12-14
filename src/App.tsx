@@ -1,47 +1,8 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import {
-  Calendar,
-  Clock,
-  MapPin,
-  User,
-  Users,
-  Settings,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  Star,
-  BookOpen,
-  Sparkles,
-  AlertCircle,
-  CheckCircle2,
-  Building2,
-  GraduationCap,
-  SlidersHorizontal,
-  Info,
-  ExternalLink,
-  RotateCcw,
-  Moon,
-  Sun,
-  Layers,
-  LayoutGrid,
-  ListFilter,
-  FileText,
-  X,
-  Coffee,
-  Play,
-  Bookmark,
-  Check,
-  RefreshCw,
-  Upload,
-  Database,
-  ShieldAlert,
-  History,
-  Ban,
-  ArrowRightLeft,
-  Bell,
-  BellRing,
-  Smartphone
-} from 'lucide-react';
+import { Calendar, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Star, Settings,
+  SlidersHorizontal, GraduationCap, Layers, MapPin, X, Search, Check, User, Bell,
+  RefreshCw, ArrowUpRight, FileText, Moon, List, Upload, BookOpen, Clock, Users,
+  CalendarCheck, AlertCircle } from 'lucide-react';
 
 import { android, portal, watchGroup } from './services/portal';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -555,7 +516,7 @@ export function createDefaultUserPreferences(): UserPreferencesRecord {
   return {
     deviceAnonId: `anon_togu_${Math.random().toString(36).slice(2, 10)}`,
     primaryGroupId: '68805',
-    favoriteGroupIds: ['68805', '66919', '68375'],
+    favoriteGroupIds: [],
     subgroup: 'all',
     theme: 'dark',
     accent: 'blue',
@@ -1053,7 +1014,7 @@ const INSTITUTE_FULL_NAMES: Record<string, string> = {
 export type LessonType = 'lecture' | 'practice' | 'lab' | 'seminar' | 'project';
 export type WeekParity = 'odd' | 'even';
 export type SubgroupFilter = 'all' | '1' | '2';
-export type NavTab = 'today' | 'week' | 'calendar' | 'groups' | 'settings';
+export type NavTab = 'today' | 'week' | 'calendar' | 'settings';
 export type ThemeMode = 'dark' | 'oled' | 'light';
 export type AccentColor = 'blue' | 'emerald' | 'violet' | 'amber';
 
@@ -1223,54 +1184,6 @@ export const OFFICIAL_GROUPS_CATALOG: StudentGroup[] = OFFICIAL_COMPACT_GROUPS.m
 
   };
 });
-
-export const DEMO_GROUPS: StudentGroup[] = [
-  { id: 'pob-31', code: 'ПО(б)-31', name: 'Программная инженерия', specializationCode: '09.03.04', instituteShort: 'ИТ', instituteFull: 'ВШКиЦТ', course: 3, degree: 'Бакалавриат', form: 'Очная', studentsCount: 26, headmanDemo: 'Демо-профиль' },
-  { id: 'ivt-21', code: 'ИВТ(б)-21', name: 'Информатика и ВТ', specializationCode: '09.03.01', instituteShort: 'ИТ', instituteFull: 'ВШКиЦТ', course: 2, degree: 'Бакалавриат', form: 'Очная', studentsCount: 28, headmanDemo: 'Демо-профиль' },
-  { id: 'ib-11', code: 'ИБ(с)-11', name: 'Информационная безопасность', specializationCode: '10.05.03', instituteShort: 'ИТ', instituteFull: 'ВШКиЦТ', course: 1, degree: 'Специалитет', form: 'Очная', studentsCount: 24, headmanDemo: 'Демо-профиль' },
-  { id: 'pi-41', code: 'ПИ(б)-41', name: 'Прикладная информатика', specializationCode: '09.03.03', instituteShort: 'ИТ', instituteFull: 'ВШКиЦТ', course: 4, degree: 'Бакалавриат', form: 'Очная', studentsCount: 22, headmanDemo: 'Демо-профиль' },
-  { id: 'str-22', code: 'СТР(б)-22', name: 'Строительство', specializationCode: '08.03.01', instituteShort: 'ПИ', instituteFull: 'Политех', course: 2, degree: 'Бакалавриат', form: 'Очная', studentsCount: 29, headmanDemo: 'Демо-профиль' },
-  { id: 'ek-32', code: 'ЭК(б)-32', name: 'Экономика', specializationCode: '38.03.01', instituteShort: 'ИЭУ', instituteFull: 'ИЭУ', course: 3, degree: 'Бакалавриат', form: 'Очная', studentsCount: 25, headmanDemo: 'Демо-профиль' },
-  { id: 'arh-21', code: 'АРХ(б)-21', name: 'Архитектура', specializationCode: '07.03.01', instituteShort: 'ИАиД', instituteFull: 'ИАиД', course: 2, degree: 'Бакалавриат', form: 'Очная', studentsCount: 19, headmanDemo: 'Демо-профиль' },
-  { id: 'yur-12', code: 'ЮР(б)-12', name: 'Юриспруденция', specializationCode: '40.03.01', instituteShort: 'ЮИ', instituteFull: 'ЮИ', course: 1, degree: 'Бакалавриат', form: 'Очная', studentsCount: 30, headmanDemo: 'Демо-профиль' },
-  { id: 'lg-31', code: 'ЛГ(б)-31', name: 'Лингвистика', specializationCode: '45.03.02', instituteShort: 'ПедИнститут', instituteFull: 'ПедИнститут', course: 3, degree: 'Бакалавриат', form: 'Очная', studentsCount: 18, headmanDemo: 'Демо-профиль' },
-];
-
-const BASE_POB31_LESSONS: LessonItem[] = [
-  { id: 'mon-1', pairNumber: 1, startTime: '08:30', endTime: '10:00', subject: '[ДЕМО] Архитектура высоконагруженных веб-систем', type: 'lecture', room: '418ц', building: 'Главный корпус (Центр), Тихоокеанская, 136', teacher: 'Ковалёв А. В.', teacherTitle: 'доцент, к.т.н.', subgroup: 'all', weekParity: 'both', dayOfWeek: 1 },
-  { id: 'mon-2', pairNumber: 2, startTime: '10:10', endTime: '11:40', subject: '[ДЕМО] Разработка клиентских приложений (React & TS)', type: 'lab', room: '315л', building: 'Главный корпус (Левое крыло), Тихоокеанская, 136', teacher: 'Громова Е. С.', teacherTitle: 'ст. преп.', subgroup: '1', weekParity: 'both', dayOfWeek: 1 },
-  { id: 'mon-2-sub2', pairNumber: 2, startTime: '10:10', endTime: '11:40', subject: '[ДЕМО] Системы управления базами данных', type: 'lab', room: '319л', building: 'Главный корпус (Левое крыло)', teacher: 'Белов И. Н.', teacherTitle: 'доцент, к.т.н.', subgroup: '2', weekParity: 'both', dayOfWeek: 1 },
-  { id: 'mon-3', pairNumber: 3, startTime: '11:50', endTime: '13:20', subject: '[ДЕМО] Методы оптимизации', type: 'practice', room: '204п', building: 'Главный корпус (Правое крыло)', teacher: 'Смирнова О. П.', teacherTitle: 'профессор', subgroup: 'all', weekParity: 'both', dayOfWeek: 1 },
-  { id: 'mon-4-odd', pairNumber: 4, startTime: '13:50', endTime: '15:20', subject: '[ДЕМО] Проектирование UI/UX', type: 'project', room: '512с', building: 'Главный корпус (Северное крыло)', teacher: 'Ким Д. А.', teacherTitle: 'практик', subgroup: 'all', weekParity: 'odd', dayOfWeek: 1 },
-  { id: 'mon-4-even', pairNumber: 4, startTime: '13:50', endTime: '15:20', subject: '[ДЕМО] Иностранный язык в ИТ', type: 'practice', room: '407п', building: 'Главный корпус', teacher: 'Романова Н. И.', teacherTitle: 'доцент', subgroup: 'all', weekParity: 'even', dayOfWeek: 1 },
-  { id: 'tue-2', pairNumber: 2, startTime: '10:10', endTime: '11:40', subject: '[ДЕМО] Системы управления базами данных', type: 'lecture', room: '112ц', building: 'Главный корпус', teacher: 'Белов И. Н.', teacherTitle: 'доцент', subgroup: 'all', weekParity: 'both', dayOfWeek: 2 },
-  { id: 'tue-3', pairNumber: 3, startTime: '11:50', endTime: '13:20', subject: '[ДЕМО] Операционные системы и Linux', type: 'lecture', room: '418ц', building: 'Главный корпус', teacher: 'Шевченко А. О.', teacherTitle: 'доцент', subgroup: 'all', weekParity: 'both', dayOfWeek: 2 },
-  { id: 'tue-5', pairNumber: 5, startTime: '15:30', endTime: '17:00', subject: '[ДЕМО] Контейнеризация Docker', type: 'lab', room: '312л', building: 'Главный корпус', teacher: 'Шевченко А. О.', teacherTitle: 'доцент', subgroup: '1', weekParity: 'both', dayOfWeek: 2 },
-  { id: 'tue-5-sub2', pairNumber: 5, startTime: '15:30', endTime: '17:00', subject: '[ДЕМО] Разработка клиентских приложений', type: 'lab', room: '315л', building: 'Главный корпус', teacher: 'Громова Е. С.', teacherTitle: 'ст. преп.', subgroup: '2', weekParity: 'both', dayOfWeek: 2 },
-  { id: 'wed-1', pairNumber: 1, startTime: '08:30', endTime: '10:00', subject: '[ДЕМО] Информационная безопасность', type: 'lecture', room: '420ц', building: 'Главный корпус', teacher: 'Мельников С. Б.', teacherTitle: 'профессор', subgroup: 'all', weekParity: 'both', dayOfWeek: 3 },
-  { id: 'wed-2', pairNumber: 2, startTime: '10:10', endTime: '11:40', subject: '[ДЕМО] Компьютерные сети', type: 'practice', room: '215л', building: 'Главный корпус', teacher: 'Воронов П. Е.', teacherTitle: 'доцент', subgroup: 'all', weekParity: 'both', dayOfWeek: 3 },
-  { id: 'wed-3', pairNumber: 3, startTime: '11:50', endTime: '13:20', subject: '[ДЕМО] Физическая культура и спорт', type: 'practice', room: 'Спортзал №1', building: 'Спорткомплекс ТОГУ', teacher: 'Тихонов В. А.', teacherTitle: 'ст. преп.', subgroup: 'all', weekParity: 'both', dayOfWeek: 3 },
-  { id: 'wed-4-odd', pairNumber: 4, startTime: '13:50', endTime: '15:20', subject: '[ДЕМО] Анализ данных', type: 'seminar', room: 'ЭИОС ТОГУ', building: 'Дистанционно', teacher: 'Литвинова Д. Ю.', teacherTitle: 'доцент', subgroup: 'all', weekParity: 'odd', dayOfWeek: 3, isOnline: true },
-  { id: 'thu-1', pairNumber: 1, startTime: '08:30', endTime: '10:00', subject: '[ДЕМО] Тестирование ПО', type: 'lecture', room: '310ц', building: 'Главный корпус', teacher: 'Кравцов Р. И.', teacherTitle: 'ст. преп.', subgroup: 'all', weekParity: 'both', dayOfWeek: 4 },
-  { id: 'thu-2', pairNumber: 2, startTime: '10:10', endTime: '11:40', subject: '[ДЕМО] Автоматизация тестирования', type: 'lab', room: '315л', building: 'Главный корпус', teacher: 'Кравцов Р. И.', teacherTitle: 'ст. преп.', subgroup: 'all', weekParity: 'both', dayOfWeek: 4 },
-  { id: 'thu-3', pairNumber: 3, startTime: '11:50', endTime: '13:20', subject: '[ДЕМО] Правоведение в ИТ', type: 'seminar', room: '208п', building: 'Главный корпус', teacher: 'Лазарева М. В.', teacherTitle: 'доцент', subgroup: 'all', weekParity: 'even', dayOfWeek: 4 },
-  { id: 'thu-4', pairNumber: 4, startTime: '13:50', endTime: '15:20', subject: '[ДЕМО] Практикум по СУБД', type: 'lab', room: '319л', building: 'Главный корпус', teacher: 'Белов И. Н.', teacherTitle: 'доцент', subgroup: '1', weekParity: 'both', dayOfWeek: 4 },
-  { id: 'fri-1', pairNumber: 1, startTime: '08:30', endTime: '10:00', subject: '[ДЕМО] Архитектура SPA', type: 'lecture', room: '418ц', building: 'Главный корпус', teacher: 'Громова Е. С.', teacherTitle: 'ст. преп.', subgroup: 'all', weekParity: 'both', dayOfWeek: 5 },
-  { id: 'fri-2', pairNumber: 2, startTime: '10:10', endTime: '11:40', subject: '[ДЕМО] Высоконагруженные системы', type: 'practice', room: '315л', building: 'Главный корпус', teacher: 'Ковалёв А. В.', teacherTitle: 'доцент', subgroup: 'all', weekParity: 'both', dayOfWeek: 5 },
-  { id: 'fri-3', pairNumber: 3, startTime: '11:50', endTime: '13:20', subject: '[ДЕМО] Управление ИТ-проектами', type: 'seminar', room: '504с', building: 'Главный корпус', teacher: 'Ким Д. А.', teacherTitle: 'практик', subgroup: 'all', weekParity: 'both', dayOfWeek: 5 },
-  { id: 'sat-2', pairNumber: 2, startTime: '10:10', endTime: '11:40', subject: '[ДЕМО] Командная разработка', type: 'project', room: 'Точка кипения', building: 'Главный корпус', teacher: 'Ковалёв А. В.', teacherTitle: 'доцент', subgroup: 'all', weekParity: 'both', dayOfWeek: 6 },
-  { id: 'sat-3', pairNumber: 3, startTime: '11:50', endTime: '13:20', subject: '[ДЕМО] Алгоритмы и структуры данных', type: 'practice', room: '312л', building: 'Главный корпус', teacher: 'Морозов Е. А.', teacherTitle: 'доцент', subgroup: 'all', weekParity: 'both', dayOfWeek: 6 },
-  { id: 'sun-2', pairNumber: 2, startTime: '10:10', endTime: '11:40', subject: '[ДЕМО] Проектный практикум выходного дня', type: 'project', room: 'ЭИОС ТОГУ', building: 'Дистанционно', teacher: 'Ким Д. А.', teacherTitle: 'практик', subgroup: 'all', weekParity: 'both', dayOfWeek: 7, isOnline: true },
-  { id: 'sun-3', pairNumber: 3, startTime: '11:50', endTime: '13:20', subject: '[ДЕМО] Консультация по курсовому проекту', type: 'seminar', room: 'ЭИОС ТОГУ', building: 'Дистанционно', teacher: 'Громова Е. С.', teacherTitle: 'ст. преп.', subgroup: 'all', weekParity: 'both', dayOfWeek: 7, isOnline: true },
-];
-
-const MIN_REFRESH_COOLDOWN_MS = 2500;
-
-
-
-// ============================================================================
-// ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ДАТ И ВРЕМЕНИ
-// ============================================================================
 
 function toMinutes(timeStr: string): number {
   const [h, m] = timeStr.split(':').map(Number);
@@ -2138,7 +2051,9 @@ function cachedCatalog(): { items: StudentGroup[]; at: number } | null {
 
 export default function App() {
   // Живые часы Хабаровска (обновляются каждые 30 секунд)
-  const [khabarovskClock, setKhabarovskClock] = useState<KhabarovskClockState>(() => getCurrentKhabarovskClock());
+  const [khabarovskClock, setKhabarovskClock] = useState<KhabarovskClockState>(() =>
+    getCurrentKhabarovskClock(),
+  );
   useEffect(() => {
     const timer = setInterval(() => {
       setKhabarovskClock(getCurrentKhabarovskClock());
@@ -2150,17 +2065,7 @@ export default function App() {
   const realTodayIso = khabarovskClock.isoDate;
   const realTodayDow = khabarovskClock.dayOfWeek;
 
-
-  const defaultInitialDateIso = useMemo(() => {
-    const dow = getDayOfWeek1to7(realToday);
-    if (dow === 7) {
-      const nextMon = new Date(realToday);
-      nextMon.setDate(realToday.getDate() + 1);
-      return getIsoDateString(nextMon);
-    }
-    return realTodayIso;
-  }, [realToday, realTodayIso]);
-
+  const defaultInitialDateIso = realTodayIso;
   const [activeTab, setActiveTab] = useState<NavTab>('today');
 
   // 1. ИЗОЛИРОВАННОЕ ХРАНИЛИЩЕ ПОЛЬЗОВАТЕЛЬСКИХ НАСТРОЕК (UserPreferencesStore)
@@ -2180,7 +2085,7 @@ export default function App() {
       showPairNumbers: userPrefs.showPairNumbers,
       autoWeekParity: userPrefs.autoWeekParity,
     }),
-    [userPrefs]
+    [userPrefs],
   );
 
   const favoriteGroupIds = userPrefs.favoriteGroupIds;
@@ -2215,25 +2120,27 @@ export default function App() {
   }, [sharedDb]);
 
   const requestToken = useRef(0);
-  const [groupsCatalog, setGroupsCatalog] = useState<StudentGroup[]>(() => cachedCatalog()?.items ?? OFFICIAL_GROUPS_CATALOG);
-  const [catalogWarning, setCatalogWarning] = useState(() => cachedCatalog() ? '' : 'Загружается каталог ТОГУ. Пока показан встроенный список.');
-  const [isLoadingSchedule, setIsLoadingSchedule] = useState<boolean>(false);
+  const [groupsCatalog, setGroupsCatalog] = useState<StudentGroup[]>(
+    () => cachedCatalog()?.items ?? OFFICIAL_GROUPS_CATALOG,
+  );
+  const [catalogWarning, setCatalogWarning] = useState(() =>
+    cachedCatalog() ? '' : 'Загружается каталог ТОГУ. Пока показан встроенный список.',
+  );
+  const [isLoadingSchedule, setIsLoadingSchedule] = useState<boolean>(true);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
-  const [scheduleDiffs, setScheduleDiffs] = useState<ScheduleDiffItem[]>([]);
-  const [explicitDemoConfirmedForGroup, setExplicitDemoConfirmedForGroup] = useState<Record<string, boolean>>({});
   // Состояние автоматической синхронизации расписания с официальным источником ТОГУ (Этап 7)
   const [syncStatus, setSyncStatus] = useState<GroupSyncStatusState>(() =>
-    defaultToguSyncEngine.loadGroupSyncStatus(settings.selectedGroupId)
+    defaultToguSyncEngine.loadGroupSyncStatus(settings.selectedGroupId),
   );
-  const [isSyncModalOpen, setIsSyncModalOpen] = useState<boolean>(false);
-  const [syncModalTab, setSyncModalTab] = useState<'status' | 'changes' | 'errors' >('status');
-
-  const lastFetchTimeRef = useRef<number>(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [selectedDateIso, setSelectedDateIso] = useState<string>(defaultInitialDateIso);
-  const [demoTimePreset, setDemoTimePreset] = useState<'live' | 'pair2' | 'break' | 'morning'>('live');
-
+  const previousToday = useRef(realTodayIso);
+  useEffect(() => {
+    const previous = previousToday.current;
+    previousToday.current = realTodayIso;
+    setSelectedDateIso((iso) => (iso === previous ? realTodayIso : iso));
+  }, [realTodayIso]);
   // Состояния системы локальных уведомлений и карточки экрана блокировки Android (Этап 6)
   const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(() => {
     try {
@@ -2272,7 +2179,7 @@ export default function App() {
   useEffect(() => {
     if (settings.autoWeekParity) setWeekViewParity(academicInfo.parity);
   }, [academicInfo.parity, settings.autoWeekParity, settings.selectedGroupId]);
-  const [weekSelectedDay, setWeekSelectedDay] = useState<number>(() => (realTodayDow <= 6 ? realTodayDow : 1));
+  const [weekSelectedDay, setWeekSelectedDay] = useState<number>(realTodayDow);
   const [weekDisplayMode, setWeekDisplayMode] = useState<'single' | 'grid'>('single');
   const [typeFilter, setTypeFilter] = useState<LessonType | 'all'>('all');
 
@@ -2304,16 +2211,16 @@ export default function App() {
   const activeGroup = useMemo(
     () =>
       groupsCatalog.find((g) => g.id === settings.selectedGroupId) ||
-      OFFICIAL_GROUPS_CATALOG.find(g => g.id === settings.selectedGroupId) ||
+      OFFICIAL_GROUPS_CATALOG.find((g) => g.id === settings.selectedGroupId) ||
       groupsCatalog.find((g) => g.id === '68805') ||
       groupsCatalog[0],
-    [groupsCatalog, settings.selectedGroupId]
+    [groupsCatalog, settings.selectedGroupId],
   );
 
   // Выборка (SELECT JOIN) расписания текущей группы из реляционной БД
   const dbGroupData = useMemo(
     () => selectGroupScheduleFromDb(sharedDb, activeGroup.id),
-    [sharedDb, activeGroup.id]
+    [sharedDb, activeGroup.id],
   );
 
   const scheduleMeta = dbGroupData.meta;
@@ -2327,7 +2234,8 @@ export default function App() {
     const before = sharedDbRef.current;
     const fetchDocument = async () => {
       const doc = await portal.schedule(activeGroup, forceManual);
-      if (token !== requestToken.current || sharedDbRef.current !== before) throw new Error('Группа изменилась');
+      if (token !== requestToken.current || sharedDbRef.current !== before)
+        throw new Error('Группа изменилась');
       return doc;
     };
 
@@ -2362,14 +2270,14 @@ export default function App() {
         showToast(result.message);
       } else if (result.outcome === 'cache_hit_valid') {
         if (forceManual) showToast(result.message);
-        if (result.statusState.staleWarning && !result.statusState.isStale) setScheduleError(result.statusState.staleWarning);
+        if (result.statusState.staleWarning && !result.statusState.isStale)
+          setScheduleError(result.statusState.staleWarning);
       } else if (result.outcome === 'no_changes') {
         if (forceManual) showToast('В доступной версии изменений нет');
       } else if (result.outcome === 'changes_applied' && result.changes.length) {
         showToast(`Синхронизация: обнаружено ${result.changes.length} изм.`);
       } else if (result.outcome === 'source_unavailable_fallback') {
         setScheduleError(result.statusState.isStale ? null : result.message);
-        showToast(result.message);
       }
     } catch (err) {
       if (token !== requestToken.current) return;
@@ -2387,14 +2295,19 @@ export default function App() {
       const saved = cachedCatalog();
       if (saved && Date.now() - saved.at < 12 * 3600000) return;
       try {
-        const {groups, at} = await portal.catalog();
+        const { groups, at } = await portal.catalog();
         if (!mounted) return;
-        const items = groups.map(g => ({ ...g, studentsCount: 0, headmanDemo: '' }));
-        localStorage.setItem(catalogKey, JSON.stringify({items, at}));
+        const items = groups.map((g) => ({ ...g, studentsCount: 0, headmanDemo: '' }));
+        localStorage.setItem(catalogKey, JSON.stringify({ items, at }));
         setGroupsCatalog(items);
         setCatalogWarning('');
       } catch {
-        if (mounted) setCatalogWarning(saved ? 'Каталог не обновлён. Показана сохранённая копия.' : 'Список групп встроенный. Нет связи с каталогом ТОГУ.');
+        if (mounted)
+          setCatalogWarning(
+            saved
+              ? 'Каталог не обновлён. Показана сохранённая копия.'
+              : 'Список групп встроенный. Нет связи с каталогом ТОГУ.',
+          );
       }
     };
     void refresh();
@@ -2408,7 +2321,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    void watchGroup(activeGroup, notificationsEnabled).catch(() => showToast('Не удалось включить фоновую проверку'));
+    void watchGroup(activeGroup, notificationsEnabled).catch(() =>
+      showToast('Не удалось включить фоновую проверку'),
+    );
   }, [activeGroup.id, activeGroup.code, notificationsEnabled]);
 
   useEffect(() => {
@@ -2445,14 +2360,16 @@ export default function App() {
               ...g,
               studentsCount: 25,
               headmanDemo: `ID группы на togudv.ru: ${g.id}`,
-
-            }))
+            })),
           );
           showToast(`В каталог загружено ${parsedGroups.length} групп ТОГУ!`);
         } else {
           const parsedDoc = parseOfficialScheduleHtml(htmlContent, activeGroup.id, 'user_imported_html');
-          if (parsedDoc.groupId !== activeGroup.id || !parsedDoc.lessons.length ||
-              parsedDoc.groupCode.replace(/\s/g,'') !== activeGroup.code.replace(/\s/g,'')) {
+          if (
+            parsedDoc.groupId !== activeGroup.id ||
+            !parsedDoc.lessons.length ||
+            parsedDoc.groupCode.replace(/\s/g, '') !== activeGroup.code.replace(/\s/g, '')
+          ) {
             throw new Error('Проверьте выбранную группу и содержимое файла');
           }
           ++requestToken.current;
@@ -2461,13 +2378,11 @@ export default function App() {
           setSharedDb(nextDb);
           setScheduleError(null);
           updateSettings({ selectedGroupId: parsedDoc.groupId });
-          showToast(
-            `БД синхронизирована (${parsedDoc.groupCode}): слотов ${syncLog.totalGroupSlots}, дубликатов предотвращено ${syncLog.duplicatesPrevented}`
-          );
+          showToast('Расписание импортировано');
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        setScheduleError(`Ошибка разбора HTML-файла: ${msg}`);
+        setScheduleError('Не удалось импортировать файл');
         showToast('Ошибка: выбранный файл не соответствует структуре расписания ТОГУ');
       }
     };
@@ -2489,7 +2404,9 @@ export default function App() {
       saveUserPreferences(next);
       const grp = groupsCatalog.find((g) => g.id === groupId);
       if (grp) {
-        showToast(exists ? `Группа ${grp.code} удалена из избранного` : `Группа ${grp.code} сохранена в избранное`);
+        showToast(
+          exists ? `Группа ${grp.code} удалена из избранного` : `Группа ${grp.code} сохранена в избранное`,
+        );
       }
       return next;
     });
@@ -2521,7 +2438,8 @@ export default function App() {
         groupId: activeGroup.id,
         status: overrideStatusDraft,
         reason: overrideReasonDraft.trim(),
-        newRoomCode: overrideStatusDraft === 'rescheduled' ? overrideNewRoomDraft.trim() || lesson.room : undefined,
+        newRoomCode:
+          overrideStatusDraft === 'rescheduled' ? overrideNewRoomDraft.trim() || lesson.room : undefined,
         newDate: overrideStatusDraft === 'rescheduled' ? overrideNewDateDraft.trim() : undefined,
         newPairNumber: overrideStatusDraft === 'rescheduled' ? overrideNewPairDraft : undefined,
         newStartTime: overrideStatusDraft === 'rescheduled' && pairSlot ? pairSlot.start : undefined,
@@ -2530,38 +2448,15 @@ export default function App() {
       setSharedDb(nextDb);
     }
 
-    showToast('Изменения сохранены (личная заметка и статус пары в БД)');
+    showToast('Изменения сохранены');
   };
 
-  const isExplicitDemoActive = Boolean(!scheduleMeta && explicitDemoConfirmedForGroup[activeGroup.id]);
-
-  const groupLessons: LessonItem[] = useMemo(() => {
-    if (scheduleMeta) {
-      return dbGroupData.lessons;
-    }
-    if (explicitDemoConfirmedForGroup[activeGroup.id]) {
-      return BASE_POB31_LESSONS;
-    }
-    return [];
-  }, [scheduleMeta, dbGroupData.lessons, explicitDemoConfirmedForGroup, activeGroup.id]);
-
+  const groupLessons: LessonItem[] = dbGroupData.lessons;
   const calendarEvents: ParsedCalendarEvent[] = useMemo(() => {
     return scheduleMeta ? dbGroupData.calendarEvents : [];
   }, [scheduleMeta, dbGroupData.calendarEvents]);
 
-  const currentSimulatedMinutes = useMemo(() => {
-    if (demoTimePreset === 'pair2') return toMinutes('10:35');
-    if (demoTimePreset === 'break') return toMinutes('13:30');
-    if (demoTimePreset === 'morning') return toMinutes('08:15');
-    return khabarovskClock.minutesOfDay;
-  }, [demoTimePreset, khabarovskClock.minutesOfDay]);
-
-  const currentSimulatedTimeLabel = useMemo(() => {
-    const h = Math.floor(currentSimulatedMinutes / 60);
-    const m = currentSimulatedMinutes % 60;
-    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-  }, [currentSimulatedMinutes]);
-
+  const currentMinutes = khabarovskClock.minutesOfDay;
   const notificationReport = useMemo(() => {
     const report = reconcileScheduleNotifications({
       groupId: activeGroup.id,
@@ -2570,7 +2465,7 @@ export default function App() {
       selectedSubgroup: settings.subgroup,
       targetIsoDate: selectedDateIso,
       targetWeekParity: academicInfo.parity,
-      simulatedMinutesOfDay: currentSimulatedMinutes,
+      simulatedMinutesOfDay: currentMinutes,
       notificationsEnabled,
       leadMinutes: notificationLeadMinutes,
       lockScreenOngoingEnabled,
@@ -2585,7 +2480,7 @@ export default function App() {
     settings.subgroup,
     selectedDateIso,
     academicInfo.parity,
-    currentSimulatedMinutes,
+    currentMinutes,
     notificationsEnabled,
     notificationLeadMinutes,
     lockScreenOngoingEnabled,
@@ -2606,17 +2501,16 @@ export default function App() {
           showToast('Разрешите уведомления в настройках Android');
           return;
         }
-      } catch { showToast('Не удалось запросить разрешение'); return; }
+      } catch {
+        showToast('Не удалось запросить разрешение');
+        return;
+      }
     }
     setNotificationsEnabled(nextVal);
     try {
       localStorage.setItem('togu_notif_enabled_v1', JSON.stringify(nextVal));
     } catch {}
-    showToast(
-      nextVal
-        ? `Уведомления об обновлении расписания включены`
-        : 'Все запланированные уведомления о парах отключены и сняты с очереди'
-    );
+    showToast(nextVal ? `Уведомления об обновлении расписания включены` : 'Уведомления отключены');
   };
 
   const weekDaysStrip = useMemo(() => {
@@ -2630,9 +2524,11 @@ export default function App() {
       const { parity } = weekFor(d);
       const count = groupLessons.filter(
         (l) =>
-          l.dayOfWeek === dow && (!l.dateFrom || iso >= l.dateFrom) && (!l.dateTo || iso <= l.dateTo) &&
+          l.dayOfWeek === dow &&
+          (!l.dateFrom || iso >= l.dateFrom) &&
+          (!l.dateTo || iso <= l.dateTo) &&
           (l.weekParity === 'both' || l.weekParity === parity) &&
-          (settings.subgroup === 'all' || l.subgroup === 'all' || l.subgroup === settings.subgroup)
+          (settings.subgroup === 'all' || l.subgroup === 'all' || l.subgroup === settings.subgroup),
       ).length;
 
       return {
@@ -2654,9 +2550,15 @@ export default function App() {
     const { parity } = academicInfo;
     return groupLessons
       .filter((l) => {
-        if (l.dayOfWeek !== dow || (l.dateFrom && selectedDateIso < l.dateFrom) || (l.dateTo && selectedDateIso > l.dateTo)) return false;
+        if (
+          l.dayOfWeek !== dow ||
+          (l.dateFrom && selectedDateIso < l.dateFrom) ||
+          (l.dateTo && selectedDateIso > l.dateTo)
+        )
+          return false;
         if (l.weekParity !== 'both' && l.weekParity !== parity) return false;
-        if (settings.subgroup !== 'all' && l.subgroup !== 'all' && l.subgroup !== settings.subgroup) return false;
+        if (settings.subgroup !== 'all' && l.subgroup !== 'all' && l.subgroup !== settings.subgroup)
+          return false;
         if (typeFilter !== 'all' && l.type !== typeFilter) return false;
         return true;
       })
@@ -2669,9 +2571,11 @@ export default function App() {
     const iso = getIsoDateString(day);
     return groupLessons
       .filter((l) => {
-        if (l.dayOfWeek !== dayOfWeek || (l.dateFrom && iso < l.dateFrom) || (l.dateTo && iso > l.dateTo)) return false;
+        if (l.dayOfWeek !== dayOfWeek || (l.dateFrom && iso < l.dateFrom) || (l.dateTo && iso > l.dateTo))
+          return false;
         if (l.weekParity !== 'both' && l.weekParity !== parity) return false;
-        if (settings.subgroup !== 'all' && l.subgroup !== 'all' && l.subgroup !== settings.subgroup) return false;
+        if (settings.subgroup !== 'all' && l.subgroup !== 'all' && l.subgroup !== settings.subgroup)
+          return false;
         if (typeFilter !== 'all' && l.type !== typeFilter) return false;
         return true;
       })
@@ -2684,77 +2588,22 @@ export default function App() {
     setSelectedDateIso(getIsoDateString(d));
   };
 
-  const jumpToDate = (iso: string) => {
-    setSelectedDateIso(iso);
-  };
-
-  const isLight = settings.theme === 'light';
-  const isOled = settings.theme === 'oled';
-
-  const bgRoot = isLight
-    ? 'bg-slate-50 text-slate-900'
-    : isOled
-    ? 'bg-black text-slate-100'
-    : 'bg-[#090D16] text-slate-100';
-
-  const bgSurface = isLight
-    ? 'bg-white border-slate-200/90 shadow-sm'
-    : isOled
-    ? 'bg-[#0C0F17] border-slate-800/80'
-    : 'bg-[#111827]/90 border-slate-800/80';
-
-  const bgSubtle = isLight
-    ? 'bg-slate-100/80 border-slate-200'
-    : isOled
-    ? 'bg-slate-900/70 border-slate-800'
-    : 'bg-slate-800/50 border-slate-700/60';
-
-  const textMuted = isLight ? 'text-slate-500' : 'text-slate-400';
-
-  const accentClasses = {
-    blue: {
-      btn: 'bg-blue-600 hover:bg-blue-500 text-white shadow-blue-600/20',
-      soft: isLight ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-blue-500/15 text-blue-300 border-blue-500/30',
-      activeNav: isLight ? 'bg-blue-600 text-white' : 'bg-blue-600/20 text-blue-300 border-blue-500/40',
-      ring: 'ring-blue-500',
-      text: isLight ? 'text-blue-600' : 'text-blue-400',
-      bar: 'bg-blue-500',
-    },
-    emerald: {
-      btn: 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/20',
-      soft: isLight ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-      activeNav: isLight ? 'bg-emerald-600 text-white' : 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40',
-      ring: 'ring-emerald-500',
-      text: isLight ? 'text-emerald-600' : 'text-emerald-400',
-      bar: 'bg-emerald-500',
-    },
-    violet: {
-      btn: 'bg-violet-600 hover:bg-violet-500 text-white shadow-violet-600/20',
-      soft: isLight ? 'bg-violet-50 text-violet-700 border-violet-200' : 'bg-violet-500/15 text-violet-300 border-violet-500/30',
-      activeNav: isLight ? 'bg-violet-600 text-white' : 'bg-violet-600/20 text-violet-300 border-violet-500/40',
-      ring: 'ring-violet-500',
-      text: isLight ? 'text-violet-600' : 'text-violet-400',
-      bar: 'bg-violet-500',
-    },
-    amber: {
-      btn: 'bg-amber-600 hover:bg-amber-500 text-white shadow-amber-600/20',
-      soft: isLight ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-      activeNav: isLight ? 'bg-amber-600 text-white' : 'bg-amber-600/20 text-amber-300 border-amber-500/40',
-      ring: 'ring-amber-500',
-      text: isLight ? 'text-amber-600' : 'text-amber-400',
-      bar: 'bg-amber-500',
-    },
-  }[settings.accent];
-
   const filteredGroups = useMemo(() => {
     const qRaw = groupSearchQuery.trim().toLowerCase();
     const qNormalized = qRaw.replace(/\s*-\s*/g, '-');
 
     const allFiltered = groupsCatalog.filter((g) => {
       if (selectedInstitute !== 'all') {
-        if (selectedInstitute === 'ПИ' && g.instituteShort !== 'ПОЛИТЕХ' && g.instituteShort !== 'ПИ') return false;
-        else if (selectedInstitute === 'ИАиД' && g.instituteShort !== 'ИАСиД' && g.instituteShort !== 'ИАиД') return false;
-        else if (selectedInstitute === 'ПедИнститут' && g.instituteShort !== 'Пединститут' && g.instituteShort !== 'ПедИнститут') return false;
+        if (selectedInstitute === 'ПИ' && g.instituteShort !== 'ПОЛИТЕХ' && g.instituteShort !== 'ПИ')
+          return false;
+        else if (selectedInstitute === 'ИАиД' && g.instituteShort !== 'ИАСиД' && g.instituteShort !== 'ИАиД')
+          return false;
+        else if (
+          selectedInstitute === 'ПедИнститут' &&
+          g.instituteShort !== 'Пединститут' &&
+          g.instituteShort !== 'ПедИнститут'
+        )
+          return false;
         else if (
           selectedInstitute !== 'ПИ' &&
           selectedInstitute !== 'ИАиД' &&
@@ -2779,97 +2628,11 @@ export default function App() {
     });
 
     return allFiltered.sort((a, b) => {
-      const aPriority = (a.hasOfficialSnapshot ? 10 : a.isTestFixture ? 5 : 0) + (favoriteGroupIds.includes(a.id) ? 3 : 0);
-      const bPriority = (b.hasOfficialSnapshot ? 10 : b.isTestFixture ? 5 : 0) + (favoriteGroupIds.includes(b.id) ? 3 : 0);
+      const aPriority = Number(favoriteGroupIds.includes(a.id));
+      const bPriority = Number(favoriteGroupIds.includes(b.id));
       return bPriority - aPriority;
     });
   }, [groupsCatalog, groupSearchQuery, selectedInstitute, selectedCourse, favoriteGroupIds]);
-
-  // Проверка: относится ли выбранный в календаре день к сегодняшней дате (или включён ручной демо-пресет)
-  const isSelectedDateToday = selectedDateIso === realTodayIso;
-  const isSelectedDatePast = selectedDateIso < realTodayIso;
-  const isSelectedDateFuture = selectedDateIso > realTodayIso;
-
-  const liveStatusInfo = useMemo(() => {
-    const activeLessons = lessonsForSelectedDate.filter((l) => l.overrideStatus !== 'cancelled');
-    if (activeLessons.length === 0) {
-      return {
-        state: 'free' as const,
-        label: isSelectedDateToday
-          ? 'Сегодня активных занятий по расписанию нет (выходной или свободный день)'
-          : 'В выбранный день активных занятий по расписанию нет',
-      };
-    }
-
-    // Если включён режим реального времени ('live'), проверяем дату:
-    // - Для прошедших дней все пары уже в прошлом
-    // - Для будущих дней пары только запланированы и НЕ могут «идти сейчас»
-    if (demoTimePreset === 'live') {
-      if (isSelectedDatePast) {
-        return {
-          state: 'finished' as const,
-          label: 'Прошедший учебный день — все занятия завершены',
-        };
-      }
-      if (isSelectedDateFuture) {
-        const firstLesson = activeLessons[0];
-        return {
-          state: 'planned' as const,
-          lesson: firstLesson,
-          totalCount: activeLessons.length,
-          label: `Запланировано занятий: ${activeLessons.length} (начало в ${firstLesson.startTime})`,
-        };
-      }
-    }
-
-    // Здесь либо сегодня (selectedDateIso === realTodayIso), либо пользователь вручную включил демо-пресет времени
-    for (let i = 0; i < activeLessons.length; i++) {
-      const lesson = activeLessons[i];
-      const effStartStr =
-        lesson.overrideStatus === 'rescheduled' && lesson.overrideNewStartTime
-          ? lesson.overrideNewStartTime
-          : lesson.startTime;
-      const startM = toMinutes(effStartStr);
-      const endM = toMinutes(lesson.endTime);
-
-      if (currentSimulatedMinutes >= startM && currentSimulatedMinutes <= endM) {
-        const elapsed = currentSimulatedMinutes - startM;
-        const total = Math.max(1, endM - startM);
-        const left = endM - currentSimulatedMinutes;
-        const progress = Math.min(100, Math.max(0, Math.round((elapsed / total) * 100)));
-        return {
-          state: 'ongoing' as const,
-          lesson,
-          leftMinutes: left,
-          progress,
-        };
-      }
-      if (currentSimulatedMinutes < startM) {
-        const wait = startM - currentSimulatedMinutes;
-        const isBreakBetweenPairs = i > 0;
-        return {
-          state: 'upcoming' as const,
-          lesson,
-          waitMinutes: wait,
-          isBreakBetweenPairs,
-        };
-      }
-    }
-    return {
-      state: 'finished' as const,
-      label: isSelectedDateToday
-        ? `Все пары на сегодня завершены (сейчас в Хабаровске ${currentSimulatedTimeLabel})`
-        : 'Все пары на выбранный день завершены',
-    };
-  }, [
-    lessonsForSelectedDate,
-    currentSimulatedMinutes,
-    currentSimulatedTimeLabel,
-    demoTimePreset,
-    isSelectedDateToday,
-    isSelectedDatePast,
-    isSelectedDateFuture,
-  ]);
 
   const handleInspectLesson = (lesson: LessonItem) => {
     setInspectedLesson(lesson);
@@ -2881,2502 +2644,859 @@ export default function App() {
     setOverrideNewPairDraft(lesson.overrideNewPairNumber || lesson.pairNumber || 1);
   };
 
-  // Отрисовка карточки занятия (с точной проверкой сегодняшнего дня недели и времени Хабаровска)
-  const renderLessonCard = (
-    lesson: LessonItem,
-    index: number,
-    allDayLessons: LessonItem[],
-    contextMode: 'selected_date' | 'week_view' = 'selected_date'
-  ) => {
-    const typeMeta = LESSON_TYPE_META[lesson.type];
-    const effStartStr =
-      lesson.overrideStatus === 'rescheduled' && lesson.overrideNewStartTime
-        ? lesson.overrideNewStartTime
-        : lesson.startTime;
-    const startM = toMinutes(effStartStr);
-    const endM = toMinutes(lesson.endTime);
-    const isCancelled = lesson.overrideStatus === 'cancelled';
-    const isRescheduled = lesson.overrideStatus === 'rescheduled';
-
-    // Определяем, относится ли данная карточка к сегодняшнему реальному дню
-    let isCardForToday = false;
-    let isCardForPastDay = false;
-
-    if (contextMode === 'selected_date') {
-      if (demoTimePreset !== 'live') {
-        isCardForToday = true;
-      } else {
-        isCardForToday = isSelectedDateToday;
-        isCardForPastDay = isSelectedDatePast;
-      }
-    } else {
-      // На вкладке «Неделя» статус «Идёт сейчас» показывается ТОЛЬКО для сегодняшнего дня недели и текущей чётности
-      const isCurrentWeekParity = weekViewParity === realTodayAcademicInfo.parity;
-      if (demoTimePreset !== 'live') {
-        isCardForToday = lesson.dayOfWeek === weekSelectedDay;
-      } else {
-        isCardForToday = isCurrentWeekParity && lesson.dayOfWeek === realTodayDow;
-        isCardForPastDay = isCurrentWeekParity && lesson.dayOfWeek < realTodayDow;
-      }
-    }
-
-    const isOngoing =
-      !isCancelled && isCardForToday && currentSimulatedMinutes >= startM && currentSimulatedMinutes <= endM;
-    const isPast =
-      !isCancelled && (isCardForPastDay || (isCardForToday && currentSimulatedMinutes > endM));
-    const noteText = customNotes[lesson.id] ?? lesson.defaultNote;
-
-    const prevLesson = index > 0 ? allDayLessons[index - 1] : null;
-    const pairGap = prevLesson ? lesson.pairNumber - prevLesson.pairNumber : 0;
-    const crossesBigBreak = prevLesson && prevLesson.pairNumber <= 3 && lesson.pairNumber >= 4;
-
-    return (
-      <React.Fragment key={lesson.id}>
-        {settings.showBigBreak && crossesBigBreak && pairGap === 1 && (
-          <div
-            className={`my-2.5 flex items-center justify-between px-4 py-2 rounded-xl border text-xs ${
-              isLight
-                ? 'bg-amber-50/70 border-amber-200/80 text-amber-800'
-                : 'bg-amber-500/10 border-amber-500/20 text-amber-300'
-            }`}
-          >
-            <div className="flex items-center gap-2 font-medium">
-              <Coffee className="w-3.5 h-3.5 shrink-0" />
-              <span>Большой обеденный перерыв ТОГУ</span>
-            </div>
-            <span className="font-mono font-semibold">13:20 – 13:50 (30 мин)</span>
-          </div>
-        )}
-
-        {settings.showWindows && pairGap > 1 && (
-          <div
-            className={`my-2.5 flex items-center justify-between px-4 py-2.5 rounded-xl border border-dashed text-xs ${
-              isLight
-                ? 'bg-slate-100/70 border-slate-300 text-slate-600'
-                : 'bg-slate-800/30 border-slate-700 text-slate-400'
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <Clock className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-              <span>
-                Свободное окно ({pairGap - 1}{' '}
-                {pairGap - 1 === 1 ? 'пара свободна' : 'пары свободны'})
-              </span>
-            </div>
-            <span className="font-mono">
-              {prevLesson?.endTime} – {lesson.startTime}
-            </span>
-          </div>
-        )}
-
-        <div
-          onClick={() => handleInspectLesson(lesson)}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') handleInspectLesson(lesson);
-          }}
-          className={`group relative rounded-2xl border border-l-4 transition-all duration-200 cursor-pointer ${
-            isCancelled
-              ? 'border-l-rose-500 opacity-80'
-              : isRescheduled
-              ? 'border-l-amber-500'
-              : typeMeta.borderAccent
-          } ${bgSurface} ${
-            isOngoing
-              ? `ring-2 ${accentClasses.ring} shadow-lg`
-              : 'hover:border-slate-600/80'
-          } ${settings.compactCards ? 'p-3.5' : 'p-4 sm:p-5'}`}
+  const [panel, setPanel] = useState<'groups' | 'filters' | 'sync' | null>(null);
+  const [limit, setLimit] = useState(40);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [month, setMonth] = useState(() => new Date(realToday.getFullYear(), realToday.getMonth(), 1, 12));
+  const groups = favoritesOnly
+    ? filteredGroups.filter((g) => favoriteGroupIds.includes(g.id))
+    : filteredGroups;
+  const tabs = [
+    { id: 'today', name: 'Сегодня', icon: CalendarCheck },
+    { id: 'week', name: 'Неделя', icon: Layers },
+    { id: 'calendar', name: 'Календарь', icon: CalendarDays },
+    { id: 'settings', name: 'Настройки', icon: Settings },
+  ] as const;
+  const todayPage = activeTab === 'today';
+  const dateTitle = (d: Date) => d.getDate() + ' ' + MONTHS_GENITIVE[d.getMonth()];
+  const weekday = (d: Date) => DAYS_OF_WEEK[getDayOfWeek1to7(d) - 1].full;
+  const parityLabel = (p: WeekParity) => (p === 'odd' ? 'Числитель' : 'Знаменатель');
+  const filtersOn = typeFilter !== 'all' || settings.subgroup !== 'all';
+  const close = () => {
+    setPanel(null);
+    setInspectedLesson(null);
+  };
+  const dialog = useRef<HTMLDialogElement>(null);
+  const modal = Boolean(panel || inspectedLesson);
+  useEffect(() => {
+    if (!modal) return;
+    const el = dialog.current!;
+    el.showModal();
+    document.body.style.overflow = 'hidden';
+    return () => {
+      el.close();
+      document.body.style.overflow = '';
+    };
+  }, [modal]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeTab, selectedDateIso]);
+  const go = (tab: NavTab) => {
+    if (tab === 'today') setSelectedDateIso(realTodayIso);
+    if (tab === 'week') setWeekSelectedDay(getDayOfWeek1to7(selectedDateObj));
+    if (tab === 'calendar')
+      setMonth(new Date(selectedDateObj.getFullYear(), selectedDateObj.getMonth(), 1, 12));
+    setActiveTab(tab);
+  };
+  const step = (amount: number) => {
+    if (activeTab === 'week') {
+      const d = weekDate(weekSelectedDay);
+      d.setDate(d.getDate() + amount);
+      setSelectedDateIso(getIsoDateString(d));
+      setWeekViewParity(weekFor(d).parity);
+    } else shiftSelectedDate(amount);
+  };
+  const weekStart = getMondayOfWeek(selectedDateObj);
+  if (weekViewParity !== academicInfo.parity) weekStart.setDate(weekStart.getDate() + 7);
+  const weekDate = (n: number) => {
+    const d = new Date(weekStart);
+    d.setDate(d.getDate() + n - 1);
+    return d;
+  };
+  const days =
+    activeTab === 'week'
+      ? DAYS_OF_WEEK.map((d) => ({
+          ...d,
+          iso: getIsoDateString(weekDate(d.id)),
+          shortName: d.short,
+          dayNumber: weekDate(d.id).getDate(),
+          isSelected: weekSelectedDay === d.id,
+          lessonsCount: getLessonsForWeekday(d.id, weekViewParity).length,
+        }))
+      : weekDaysStrip;
+  const strip = (
+    <div className="strip">
+      {days.map((day, i) => (
+        <button
+          key={day.iso}
+          aria-pressed={day.isSelected}
+          onClick={() => (activeTab === 'week' ? setWeekSelectedDay(i + 1) : setSelectedDateIso(day.iso))}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            <div className="flex items-center gap-2 flex-wrap">
-              {settings.showPairNumbers && (
-                <span
-                  className={`inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-xs font-bold tracking-wide ${
-                    isCancelled
-                      ? 'bg-rose-500/20 text-rose-300'
-                      : isOngoing
-                      ? accentClasses.btn
-                      : bgSubtle
-                  }`}
-                >
-                  {lesson.pairNumber} пара
-                </span>
-              )}
-              <div className="flex items-center gap-1.5 font-mono text-sm font-semibold">
-                <Clock className={`w-3.5 h-3.5 ${accentClasses.text}`} />
-                <span className={isCancelled ? 'line-through opacity-70' : ''}>
-                  {lesson.startTime} – {lesson.endTime}
-                </span>
-              </div>
-              {lesson.dateRange && (
-                <span className={`text-[11px] px-2 py-0.5 rounded-md font-mono ${bgSubtle} ${textMuted}`}>
-                  {lesson.dateRange}
-                </span>
-              )}
-              {isCancelled && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                  <Ban className="w-3 h-3" />
-                  ОТМЕНЕНО
-                </span>
-              )}
-              {isRescheduled && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                  <ArrowRightLeft className="w-3 h-3" />
-                  ПЕРЕНЕСЕНО
-                </span>
-              )}
-              {isOngoing && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 animate-pulse">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                  Идёт сейчас
-                </span>
-              )}
-              {isPast && !isOngoing && !isCancelled && (
-                <span className={`text-[11px] px-2 py-0.5 rounded-md ${bgSubtle} ${textMuted}`}>
-                  Завершена
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {lesson.isOnline && (
-                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                  ДИСТАН.
-                </span>
-              )}
-              {lesson.subgroup && lesson.subgroup !== 'all' && (
-                <span
-                  className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${
-                    isLight
-                      ? 'bg-slate-100 text-slate-700 border-slate-300'
-                      : 'bg-slate-800 text-slate-300 border-slate-700'
-                  }`}
-                >
-                  {lesson.subgroup} подгруппа
-                </span>
-              )}
-              {lesson.weekParity !== 'both' && (
-                <span
-                  className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${
-                    lesson.weekParity === 'odd'
-                      ? isLight
-                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                        : 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30'
-                      : isLight
-                      ? 'bg-teal-50 text-teal-700 border-teal-200'
-                      : 'bg-teal-500/10 text-teal-300 border-teal-500/30'
-                  }`}
-                >
-                  {lesson.weekParity === 'odd' ? 'Числитель (Ч)' : 'Знаменатель (З)'}
-                </span>
-              )}
-              <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                  isLight ? typeMeta.badgeLight : typeMeta.badgeDark
-                }`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full ${typeMeta.dotColor}`} />
-                {lesson.eventTypeFull
-                  ? `${typeMeta.label} (${lesson.eventTypeShort})`
-                  : typeMeta.label}
-              </span>
-            </div>
-          </div>
-
-          <h3
-            className={`font-semibold leading-snug mb-3 transition-colors ${
-              settings.compactCards ? 'text-base' : 'text-base sm:text-lg'
-            } ${isCancelled ? 'line-through opacity-75' : ''} group-hover:${accentClasses.text}`}
+          <span>{day.shortName}</span>
+          <b>{day.dayNumber}</b>
+          <i className={day.lessonsCount ? 'dot' : ''} />
+        </button>
+      ))}
+    </div>
+  );
+  const filters = (
+    <>
+      <h3>Подгруппа</h3>
+      <div className="segments">
+        {(['all', '1', '2'] as const).map((s) => (
+          <button
+            key={s}
+            aria-pressed={settings.subgroup === s}
+            onClick={() => updateSettings({ subgroup: s })}
           >
-            {lesson.subject}
-          </h3>
-
-          {/* Информационный блок об отмене или переносе занятия (Требование 5) */}
-          {isCancelled && (
-            <div className="mb-3 px-3.5 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-200 flex items-center justify-between gap-2">
-              <span>
-                <strong>Пара отменена:</strong> {lesson.overrideReason || 'По решению кафедры / деканата'}
-              </span>
-              <span className="text-[11px] underline opacity-80">Изменить</span>
-            </div>
+            {s === 'all' ? 'Все' : s + '-я'}
+          </button>
+        ))}
+      </div>
+      <h3>Тип занятия</h3>
+      <div className="block">
+        {(['all', ...Object.keys(LESSON_TYPE_META)] as (LessonType | 'all')[]).map((t) => (
+          <button className="row" key={t} onClick={() => setTypeFilter(t)}>
+            {t === 'all' ? 'Все занятия' : LESSON_TYPE_META[t].label}
+            {typeFilter === t && <Check />}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+  const list = (items: LessonItem[], iso: string) => {
+    const phases = items.map((l) => lessonPhase(l, iso, realTodayIso, currentMinutes));
+    const current = items.filter((_, i) => phases[i] === 'now');
+    const next = items.findIndex(
+      (l, i) =>
+        phases[i] === 'next' &&
+        l.overrideStatus !== 'cancelled' &&
+        (!l.overrideNewDate || l.overrideNewDate === iso),
+    );
+    const pending = items.filter((_, i) => phases[i] === 'next');
+    const earlier = items.filter((_, i) => phases[i] === 'past');
+    const render = (l: LessonItem, hero = false) => {
+      const moved = l.overrideStatus === 'rescheduled';
+      const cancelled = l.overrideStatus === 'cancelled';
+      const start = l.overrideNewStartTime || l.startTime;
+      const end = endOf(l);
+      const left = toMinutes(end) - currentMinutes;
+      const info = [
+        l.eventTypeFull || LESSON_TYPE_META[l.type].label,
+        l.subgroup && l.subgroup !== 'all' ? l.subgroup + ' подгр.' : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      const room = l.isOnline ? 'Онлайн' : l.overrideNewRoomCode || l.room;
+      const idx = items.indexOf(l);
+      const label = cancelled ? 'Отменено' : moved ? 'Перенос ' + (l.overrideNewDate || '') : '';
+      const note = customNotes[l.id];
+      const gap = idx > 0 && phases[idx - 1] === 'next' && l.pairNumber - items[idx - 1].pairNumber > 1;
+      return (
+        <React.Fragment key={l.id}>
+          {settings.showWindows && gap && (
+            <small className="gap">
+              Окно · {items[idx - 1].endTime} — {start}
+            </small>
           )}
-
-          {isRescheduled && (
-            <div className="mb-3 px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <strong>Перенос занятия:</strong>{' '}
-                {lesson.overrideNewRoomCode ? `новая ауд. ${lesson.overrideNewRoomCode}` : ''}
-                {lesson.overrideNewPairNumber ? ` • ${lesson.overrideNewPairNumber} пара (${lesson.overrideNewStartTime || ''})` : ''}
-                {lesson.overrideNewDate ? ` • дата: ${lesson.overrideNewDate}` : ''}
-                {lesson.overrideReason ? ` — ${lesson.overrideReason}` : ''}
-              </div>
-              <span className="text-[11px] underline opacity-80">Изменить</span>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2.5 border-t border-slate-800/60">
-            <div className="flex items-start gap-2 text-xs sm:text-sm">
-              <MapPin className={`w-4 h-4 mt-0.5 shrink-0 ${lesson.isOnline ? 'text-rose-400' : accentClasses.text}`} />
-              <div>
-                <div className="font-medium">
-                  {isRescheduled && lesson.overrideNewRoomCode
-                    ? `ауд. ${lesson.overrideNewRoomCode} (вместо ${lesson.room})`
-                    : lesson.isOnline
-                    ? lesson.room
-                    : `ауд. ${lesson.room}`}
+          {settings.showBigBreak &&
+            l.pairNumber === 4 &&
+            idx > 0 &&
+            items[idx - 1].pairNumber === 3 &&
+            phases[idx - 1] === 'next' && <small className="gap">Большая перемена · 30 мин</small>}
+          <button className={hero ? 'hero' : 'lesson'} onClick={() => handleInspectLesson(l)}>
+            {hero ? (
+              <>
+                <div className="between">
+                  <span className="now">
+                    <i />
+                    Сейчас
+                  </span>
+                  <span className="left">Осталось {left} мин</span>
                 </div>
-                <div className={`text-xs ${textMuted} line-clamp-1`}>{lesson.building}</div>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2 text-xs sm:text-sm">
-              <User className={`w-4 h-4 mt-0.5 shrink-0 ${textMuted}`} />
-              <div>
-                <div className="font-medium">{lesson.teacher}</div>
-                <div className={`text-xs ${textMuted} line-clamp-1`}>{lesson.teacherTitle}</div>
-              </div>
-            </div>
-          </div>
-
-          {noteText && (
-            <div
-              className={`mt-3 flex items-start gap-2 px-3 py-2 rounded-xl text-xs border ${
-                isLight
-                  ? 'bg-slate-50 border-slate-200 text-slate-600'
-                  : 'bg-slate-900/70 border-slate-800 text-slate-300'
-              }`}
+                <h2>{l.subject}</h2>
+                <div className="facts">
+                  <span>
+                    <MapPin />
+                    {room}
+                  </span>
+                  <span>{info}</span>
+                </div>
+                {l.teacher && (
+                  <div className="teacher">
+                    <User />
+                    {l.teacher}
+                  </div>
+                )}
+                <div className="progress">
+                  <div
+                    style={{ width: 100 * (1 - left / Math.max(1, toMinutes(end) - toMinutes(start))) + '%' }}
+                  />
+                </div>
+                <div className="between times">
+                  <b>{start}</b>
+                  {settings.showPairNumbers && <small>{l.pairNumber} пара</small>}
+                  <b>{end}</b>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="slot">
+                  <b>{start}</b>
+                  <small>{end}</small>
+                  {settings.showPairNumbers && <small>{l.pairNumber} пара</small>}
+                </div>
+                <div className="summary">
+                  {label && <small>{label}</small>}
+                  <strong className={cancelled ? 'cancelled' : ''}>{l.subject}</strong>
+                  <div className="facts">
+                    <span>
+                      <MapPin />
+                      {room}
+                    </span>
+                    <span>{info}</span>
+                  </div>
+                  {!settings.compactCards && l.teacher && <small>{l.teacher}</small>}
+                </div>
+                <ChevronRight />
+              </>
+            )}
+            {note && (
+              <span className="note">
+                <FileText />
+                {note}
+              </span>
+            )}
+          </button>
+        </React.Fragment>
+      );
+    };
+    if (!items.length)
+      return (
+        <div className="empty">
+          <Calendar />
+          {filtersOn ? 'Нет занятий по фильтру' : 'Занятий нет'}
+          {filtersOn && (
+            <button
+              onClick={() => {
+                setTypeFilter('all');
+                updateSettings({ subgroup: 'all' });
+              }}
             >
-              <FileText className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${accentClasses.text}`} />
-              <span className="line-clamp-2">{noteText}</span>
-            </div>
+              Сбросить фильтры
+            </button>
           )}
         </div>
-      </React.Fragment>
+      );
+    return (
+      <>
+        {current.map((l) => render(l, true))}
+        {pending.length > 0 && (
+          <>
+            <h3 className="between">
+              {iso === realTodayIso && (current.length || earlier.length) ? 'Далее' : 'Расписание'}
+              {iso === realTodayIso &&
+                !current.length &&
+                next >= 0 &&
+                items[next].overrideStatus !== 'cancelled' && (
+                  <small>
+                    Через{' '}
+                    {toMinutes(items[next].overrideNewStartTime || items[next].startTime) - currentMinutes}{' '}
+                    мин
+                  </small>
+                )}
+            </h3>
+            <div className="stack">{pending.map((l) => render(l))}</div>
+          </>
+        )}
+        {earlier.length > 0 && (
+          <>
+            <h3>Прошедшие</h3>
+            <div className="stack past">{earlier.map((l) => render(l))}</div>
+          </>
+        )}
+      </>
     );
   };
-
-  // Подсчёт статистики нормализованной БД
-  const dbStats = useMemo(() => {
-    return {
-      subjectsCount: Object.keys(sharedDb.subjects).length,
-      teachersCount: Object.keys(sharedDb.teachers).length,
-      classroomsCount: Object.keys(sharedDb.classrooms).length,
-      slotsCount: Object.keys(sharedDb.scheduleSlots).length,
-      overridesCount: Object.keys(sharedDb.scheduleOverrides).length,
-      calEventsCount: Object.keys(sharedDb.calendarEvents).length,
-      syncedGroupsCount: Object.keys(sharedDb.groupMeta).length,
-    };
-  }, [sharedDb]);
-
+  const groupButton = (
+    <button
+      className="group"
+      aria-label={'Выбрать группу, сейчас ' + activeGroup.code}
+      onClick={() => setPanel('groups')}
+    >
+      <GraduationCap />
+      <strong>{activeGroup.code}</strong>
+      <ChevronDown />
+    </button>
+  );
+  const nav = (
+    <nav aria-label="Основная навигация">
+      {tabs.map(({ id, name, icon: Icon }) => (
+        <button key={id} aria-current={activeTab === id ? 'page' : undefined} onClick={() => go(id)}>
+          <Icon />
+          {name}
+        </button>
+      ))}
+    </nav>
+  );
+  const arrows = (move: (v: number) => void) => (
+    <div className="arrows">
+      <button aria-label="Назад" onClick={() => move(-1)}>
+        <ChevronLeft />
+      </button>
+      <button aria-label="Вперёд" onClick={() => move(1)}>
+        <ChevronRight />
+      </button>
+    </div>
+  );
+  const syncTime = scheduleMeta
+    ? formatKhabarovskDateTime(Date.parse(scheduleMeta.lastSyncedAtIso))
+    : 'Нет данных';
+  const ready = Boolean(scheduleMeta);
+  const busy = isLoadingSchedule && !ready;
+  const calendarStart = getDayOfWeek1to7(month) - 1;
+  const calendarLength = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const goGroup = (id: string) => {
+    updateSettings({ selectedGroupId: id });
+    setGroupSearchQuery('');
+    setSelectedCourse('all');
+    setSelectedInstitute('all');
+    setFavoritesOnly(false);
+    close();
+    go('today');
+  };
+  const settingsRows = [
+    ['compactCards', 'Компактные карточки'],
+    ['showPairNumbers', 'Номера пар'],
+    ['showWindows', 'Окна между парами'],
+    ['showBigBreak', 'Большая перемена'],
+    ['autoWeekParity', 'Автовыбор недели'],
+  ] as const;
   return (
-    <div className={`min-h-screen flex flex-col md:flex-row font-sans transition-colors duration-200 ${bgRoot}`}>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".html,.htm"
-        onChange={handleHtmlFileUpload}
-        className="hidden"
-      />
-
-      {/* =====================================================================
-          БОКОВАЯ ПАНЕЛЬ НАВИГАЦИИ (ДЛЯ КОМПЬЮТЕРОВ — md+)
-      ===================================================================== */}
-      <aside
-        className={`hidden md:flex md:w-72 lg:w-80 md:flex-col md:fixed md:inset-y-0 border-r z-30 ${bgSurface}`}
-      >
-        <div className="p-5 border-b border-slate-800/60 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg shadow-md ${accentClasses.btn}`}>
-              <GraduationCap className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-base tracking-tight">ТОГУ.Расписание</span>
-                <span
-                  className={`px-1.5 py-0.5 text-[10px] font-bold uppercase rounded border ${
-                    scheduleMeta?.sourceKind === 'official_snapshot' || scheduleMeta?.sourceKind === 'official_live'
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                      : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                  }`}
-                >
-                  {scheduleMeta?.sourceKind === 'official_snapshot' || scheduleMeta?.sourceKind === 'official_live'
-                    ? 'DB SYNC'
-                    : 'HYBRID'}
-                </span>
-              </div>
-              <p className={`text-xs ${textMuted}`}>Тихоокеанский госуниверситет</p>
-            </div>
-          </div>
+    <div className={'shell ' + settings.theme + (settings.compactCards ? ' compact' : '')}>
+      <aside>
+        <div className="brand">
+          <GraduationCap />
+          ТОГУ
         </div>
-
-        <div className="p-4 border-b border-slate-800/60">
-          <div className={`p-3.5 rounded-xl border ${bgSubtle}`}>
-            <div className="flex items-center justify-between mb-1">
-              <span className={`text-[11px] font-medium uppercase tracking-wider ${textMuted}`}>
-                Основная группа (ID {activeGroup.id})
-              </span>
-              <button
-                type="button"
-                onClick={() => setActiveTab('groups')}
-                className={`text-xs font-medium hover:underline ${accentClasses.text}`}
-              >
-                Сменить →
-              </button>
-            </div>
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-lg font-bold tracking-tight">{activeGroup.code}</div>
-                <div className={`text-xs ${textMuted} line-clamp-1`}>{activeGroup.name}</div>
-              </div>
-              <span className={`px-2 py-0.5 rounded-md text-xs font-semibold border ${accentClasses.soft}`}>
-                {activeGroup.course} курс
-              </span>
-            </div>
-
-            {favoriteGroupIds.length > 0 && (
-              <div className="mt-3 pt-2.5 border-t border-slate-700/50 flex items-center gap-1.5 flex-wrap">
-                <Bookmark className={`w-3 h-3 ${textMuted}`} />
-                {favoriteGroupIds.map((favId) => {
-                  const g =
-                    groupsCatalog.find((item) => item.id === favId) ||
-                    DEMO_GROUPS.find((item) => item.id === favId);
-                  if (!g) return null;
-                  const isCurrent = g.id === activeGroup.id;
-                  return (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => {
-                        updateSettings({ selectedGroupId: g.id });
-                        showToast(`Переключено на избранную группу: ${g.code}`);
-                      }}
-                      className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
-                        isCurrent
-                          ? accentClasses.btn
-                          : isLight
-                          ? 'bg-white text-slate-600 hover:bg-slate-200'
-                          : 'bg-slate-900/80 text-slate-300 hover:bg-slate-700'
-                      }`}
-                    >
-                      {g.code}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <nav className="flex-1 p-4 space-y-1.5">
-          {[
-            { id: 'today' as NavTab, label: 'Сегодня', icon: Calendar, badge: 'Главная' },
-            { id: 'week' as NavTab, label: 'Неделя', icon: Layers, badge: academicInfo.parity === 'odd' ? 'Числитель' : 'Знаменатель' },
-            { id: 'calendar' as NavTab, label: 'Календарь', icon: BookOpen, badge: calendarEvents.length > 0 ? `${calendarEvents.length}` : 'Сессия' },
-            { id: 'groups' as NavTab, label: 'Группы ТОГУ', icon: Users, badge: `${groupsCatalog.length}` },
-            { id: 'settings' as NavTab, label: 'Настройки', icon: Settings },
-          ].map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all border ${
-                  isActive
-                    ? accentClasses.activeNav
-                    : `border-transparent ${textMuted} hover:bg-slate-800/40 hover:text-slate-200`
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <Icon className="w-5 h-5" />
-                  <span>{item.label}</span>
-                </div>
-                {item.badge && (
-                  <span
-                    className={`px-2 py-0.5 rounded-md text-[11px] font-medium ${
-                      isActive ? 'bg-white/20 text-current' : bgSubtle
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="p-4 border-t border-slate-800/60 space-y-2">
-          <div className={`p-3.5 rounded-xl border text-xs space-y-1.5 ${bgSubtle}`}>
-            <div className="flex items-center justify-between font-semibold">
-              <span className="flex items-center gap-1.5">
-                <Database className={`w-3.5 h-3.5 ${accentClasses.text}`} />
-                <span>Централизованная БД</span>
-              </span>
-              <span className="font-mono text-[10px] opacity-75">
-                {scheduleMeta ? `#${scheduleMeta.contentHash}` : '—'}
-              </span>
-            </div>
-            <p className={textMuted}>
-              {scheduleMeta
-                ? `Синхр. #${scheduleMeta.syncCount}: ${formatDateTimeRu(scheduleMeta.lastSyncedAtIso)}`
-                : 'Ожидание синхронизации...'}
-            </p>
-            <div className="text-[11px] opacity-80">
-              Слотов в БД: {dbStats.slotsCount} • Предметов: {dbStats.subjectsCount} • Преп.: {dbStats.teachersCount}
-            </div>
-            <div className="flex items-center gap-1.5 pt-1">
-              <button
-                type="button"
-                onClick={() => loadGroupSchedule(activeGroup.id, true)}
-                className={`flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${accentClasses.btn}`}
-              >
-                <RefreshCw className={`w-3 h-3 ${isLoadingSchedule ? 'animate-spin' : ''}`} />
-                <span>Синхр. БД</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border ${bgSurface}`}
-                title="Загрузить сохранённый .html файл расписания с togudv.ru"
-              >
-                <Upload className="w-3 h-3" />
-                <span>.HTML</span>
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setSyncModalTab('status');
-                setIsSyncModalOpen(true);
-              }}
-              className="w-full mt-1.5 py-1.5 px-2 rounded-lg text-[11px] font-medium border border-cyan-500/30 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <History className="w-3 h-3" />
-              <span>Журнал и 5 сценариев</span>
-            </button>
-          </div>
-        </div>
+        {nav}
       </aside>
-
-      {/* =====================================================================
-          ОСНОВНАЯ ОБЛАСТЬ КОНТЕНТА
-      ===================================================================== */}
-      <div className="flex-1 md:pl-72 lg:pl-80 flex flex-col min-h-screen pb-20 md:pb-8">
-        <header className={`sticky top-0 z-20 backdrop-blur-md border-b px-4 sm:px-6 py-3.5 ${bgSurface}`}>
-          <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 md:hidden">
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold ${accentClasses.btn}`}>
-                <GraduationCap className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-sm">ТОГУ.Расписание</span>
-                </div>
-                <div className={`text-[11px] ${textMuted}`}>
-                  {activeGroup.code} • {academicInfo.weekNumber}-я уч. неделя
-                </div>
-              </div>
-            </div>
-
-            <div className="hidden md:flex items-center gap-3">
-              <h1 className="text-lg font-bold tracking-tight">
-                {activeTab === 'today' && 'Расписание на день'}
-                {activeTab === 'week' && 'Расписание на всю неделю'}
-                {activeTab === 'calendar' && 'Календарное расписание и сессия'}
-                {activeTab === 'groups' && `Каталог учебных групп ТОГУ (${groupsCatalog.length})`}
-                {activeTab === 'settings' && 'Настройки и уведомления'}
-              </h1>
-              <span className={`px-2.5 py-1 rounded-full text-xs font-medium border ${accentClasses.soft}`}>
-                {scheduleMeta?.serverWeekLabel
-                  ? `По данным ТОГУ: ${scheduleMeta.serverWeekLabel}`
-                  : `${academicInfo.weekNumber}-я неделя (${academicInfo.parity === 'odd' ? 'Числитель' : 'Знаменатель'})`}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 ml-auto">
-              <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs ${bgSubtle}`}>
-                <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span className={`hidden md:inline ${textMuted}`}>Время ХБР:</span>
-                <select
-                  aria-label="Режим часов Хабаровска"
-                  value={demoTimePreset}
-                  onChange={(e) => setDemoTimePreset(e.target.value as 'live' | 'pair2' | 'break' | 'morning')}
-                  className="bg-transparent font-medium focus:outline-none cursor-pointer text-[11px] sm:text-xs"
-                >
-                  <option value="live" className="bg-slate-900 text-slate-100">
-                    Сейчас в ХБР: {khabarovskClock.timeHHMM} (Авто)
-                  </option>
-                  <option value="pair2" className="bg-slate-900 text-slate-100">Демо: 10:35 (Идёт 2-я пара)</option>
-                  <option value="break" className="bg-slate-900 text-slate-100">Демо: 13:30 (Перерыв)</option>
-                  <option value="morning" className="bg-slate-900 text-slate-100">Демо: 08:15 (До пар)</option>
-                </select>
-              </div>
-            </div>
-          </div>
+      <main>
+        <header className="between">
+          {groupButton}
+          {activeTab !== 'settings' && (
+            <button className="round" aria-label="Фильтры" onClick={() => setPanel('filters')}>
+              <SlidersHorizontal />
+              {filtersOn && <i />}
+            </button>
+          )}
         </header>
-
-        {/* Предупреждение об устаревании данных при недоступности сайта ТОГУ */}
-        {syncStatus.isStale && (
-          <div className="px-4 sm:px-6 pt-3">
-            <div className="max-w-5xl mx-auto">
-              <div className="p-3.5 rounded-2xl border border-amber-500/50 bg-amber-500/15 text-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm shadow-lg animate-in fade-in">
-                <div className="flex items-start gap-2.5">
-                  <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5">
-                    <div className="font-bold text-amber-300">Данные могут быть устаревшими</div>
-                    <div className="text-amber-200/90 text-xs">{syncStatus.staleWarning}</div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => loadGroupSchedule(activeGroup.id, true)}
-                    className="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-bold hover:bg-amber-300 inline-flex items-center gap-1 text-xs"
-                  >
-                    <RefreshCw className={`w-3 h-3 ${isLoadingSchedule ? 'animate-spin' : ''}`} />
-                    <span>Повторить проверку</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSyncModalTab('errors');
-                      setIsSyncModalOpen(true);
-                    }}
-                    className="px-3 py-1.5 rounded-xl border border-amber-400/40 hover:bg-amber-400/20 text-xs font-semibold"
-                  >
-                    Журнал ошибок ({syncStatus.errorLogs.length})
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Основной контент вкладок */}
-        <main className="flex-1 px-4 sm:px-6 py-5 max-w-5xl w-full mx-auto space-y-6">
-          {scheduleMeta && (
-            <p className={`text-xs ${textMuted}`}>
-              {scheduleMeta.sourceKind === 'official_live' ? 'Проверено у ТОГУ ' : 'Ручной импорт '}
-              {formatKhabarovskDateTime(Date.parse(scheduleMeta.lastSyncedAtIso))}
-            </p>
-          )}
-          {isLoadingSchedule && (
-            <div className={`p-8 rounded-2xl border text-center space-y-3 ${bgSurface}`}>
-              <RefreshCw className={`w-8 h-8 mx-auto animate-spin ${accentClasses.text}`} />
-              <div className="font-semibold text-base">
-                Синхронизация расписания группы {activeGroup.code} с базой данных...
-              </div>
-              <p className={`text-xs ${textMuted}`}>
-                Нормализация дисциплин, преподавателей, аудиторий и дедупликация слотов (UPSERT)
-              </p>
-            </div>
-          )}
-
-          {!isLoadingSchedule && scheduleError && !isExplicitDemoActive && (
-            <div className={`p-6 rounded-2xl border border-rose-500/40 space-y-4 ${bgSurface}`}>
-              <div className="flex items-start gap-3">
-                <div className="p-2.5 rounded-xl bg-rose-500/15 text-rose-400 shrink-0">
-                  <ShieldAlert className="w-6 h-6" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="font-bold text-base text-rose-300">
-                    Не удалось синхронизировать расписание группы {activeGroup.code} (ID {activeGroup.id})
-                  </h3>
-                  <p className={`text-xs sm:text-sm ${textMuted}`}>{scheduleError}</p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold ${accentClasses.btn}`}
-                >
-                  <Upload className="w-4 h-4" />
-                  <span>Загрузить .html файл группы {activeGroup.code}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => updateSettings({ selectedGroupId: '68805' })}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border ${accentClasses.soft}`}
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Открыть СУЗ(с) - 51</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => loadGroupSchedule(activeGroup.id, true)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border ${bgSubtle}`}
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Повторить запрос</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setExplicitDemoConfirmedForGroup((prev) => ({ ...prev, [activeGroup.id]: true }));
-                    showToast(`Для группы ${activeGroup.code} явно включены демонстрационные данные`);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25"
-                >
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  <span>Показать демо-данные (с явной пометкой)</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* =================================================================
-              ВКЛАДКА 1: «СЕГОДНЯ»
-              Порядок: 1. Выбор дня недели -> 2. Выбор подгрупп и типов пар -> 3. Сами пары -> 4. Статус и сводка дня внизу
-          ================================================================= */}
-          {activeTab === 'today' && !isLoadingSchedule && (scheduleMeta || isExplicitDemoActive) && (
+        <section key={activeTab}>
+          {(todayPage || activeTab === 'week') && (
             <>
-              {/* 1. ВЫБОР ДНЯ НЕДЕЛИ И ДАТЫ */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="between heading">
                 <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
-                      {formatHumanDate(selectedDateObj)}
-                    </h2>
-                    {selectedDateIso === realTodayIso ? (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                        Сегодня
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => jumpToDate(realTodayIso)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-all ${accentClasses.btn}`}
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        <span>Вернуться к сегодня</span>
-                      </button>
-                    )}
-                  </div>
-                  <p className={`text-xs sm:text-sm mt-1 ${textMuted}`}>
-                    Группа <span className="font-semibold">{activeGroup.code}</span> ({activeGroup.name}) •{' '}
-                    {academicInfo.parity === 'odd' ? 'Нечётная неделя (Числитель)' : 'Чётная неделя (Знаменатель)'}
+                  <h1>{todayPage ? weekday(selectedDateObj) : 'Неделя'}</h1>
+                  <p>
+                    {todayPage
+                      ? dateTitle(selectedDateObj) + ' · ' + academicInfo.weekNumber + ' неделя'
+                      : dateTitle(weekStart) + ' — ' + dateTitle(weekDate(7))}{' '}
+                    · {parityLabel(todayPage ? academicInfo.parity : weekViewParity)}
                   </p>
                 </div>
-
-                <div className="flex items-center gap-1.5 self-start sm:self-auto">
-                  <button
-                    type="button"
-                    onClick={() => shiftSelectedDate(-7)}
-                    title="Предыдущая неделя"
-                    className={`p-2 rounded-xl border transition-colors hover:border-slate-500 ${bgSurface}`}
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => shiftSelectedDate(-1)}
-                    className={`px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors hover:border-slate-500 ${bgSurface}`}
-                  >
-                    Пред. день
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => shiftSelectedDate(1)}
-                    className={`px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors hover:border-slate-500 ${bgSurface}`}
-                  >
-                    След. день
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => shiftSelectedDate(7)}
-                    title="Следующая неделя"
-                    className={`p-2 rounded-xl border transition-colors hover:border-slate-500 ${bgSurface}`}
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
+                {arrows((v) => step(todayPage ? v : v * 7))}
               </div>
-
-              <div className={`p-3 rounded-2xl border ${bgSurface}`}>
-                <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-                  {weekDaysStrip.map((day) => {
-                    const isSelected = day.isSelected;
-                    const isToday = day.isToday;
-                    return (
+              {todayPage ? (
+                strip
+              ) : (
+                <>
+                  <div className="segments">
+                    {(['odd', 'even'] as const).map((p) => (
                       <button
-                        key={day.iso}
-                        type="button"
-                        onClick={() => jumpToDate(day.iso)}
-                        className={`relative flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-all ${
-                          isSelected
-                            ? `${accentClasses.btn} border-transparent shadow-md`
-                            : isToday
-                            ? `border-emerald-500/60 ${
-                                isLight ? 'bg-emerald-50 text-emerald-900' : 'bg-emerald-500/10 text-emerald-200'
-                              }`
-                            : `border-transparent hover:border-slate-700 ${bgSubtle}`
-                        }`}
+                        key={p}
+                        aria-pressed={weekViewParity === p}
+                        onClick={() => setWeekViewParity(p)}
                       >
-                        {isToday && (
-                          <span
-                            className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded-full mb-0.5 ${
-                              isSelected
-                                ? 'bg-white/25 text-white'
-                                : 'bg-emerald-500/20 text-emerald-300'
-                            }`}
-                          >
-                            Сегодня
-                          </span>
-                        )}
-                        <span className={`text-[11px] font-medium ${isSelected ? 'text-white/90' : textMuted}`}>
-                          {day.shortName}
-                        </span>
-                        <span className="text-base sm:text-lg font-bold leading-tight mt-0.5">
-                          {day.dayNumber}
-                        </span>
-                        <span className={`text-[10px] ${isSelected ? 'text-white/80' : textMuted}`}>
-                          {day.monthShort}
-                        </span>
-
-                        <div className="mt-1.5 flex items-center gap-1">
-                          {day.lessonsCount > 0 ? (
-                            <span
-                              className={`text-[10px] px-1.5 py-0.2 rounded-full font-semibold ${
-                                isSelected
-                                  ? 'bg-white/25 text-white'
-                                  : isLight
-                                  ? 'bg-slate-200 text-slate-700'
-                                  : 'bg-slate-700/80 text-slate-300'
-                              }`}
-                            >
-                              {day.lessonsCount} {day.lessonsCount === 1 ? 'пара' : day.lessonsCount < 5 ? 'пары' : 'пар'}
-                            </span>
-                          ) : (
-                            <span className="text-[10px] opacity-50">выходной</span>
-                          )}
-                        </div>
+                        {parityLabel(p)}
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 2. ВЫБОР ПОДГРУПП И ТИПОВ ПАР */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className={`inline-flex items-center p-1 rounded-xl border ${bgSurface}`}>
-                  {(['all', '1', '2'] as SubgroupFilter[]).map((sg) => (
+                    ))}
                     <button
-                      key={sg}
-                      type="button"
-                      onClick={() => updateSettings({ subgroup: sg })}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                        settings.subgroup === sg
-                          ? accentClasses.btn
-                          : `${textMuted} hover:text-current`
-                      }`}
+                      aria-label="Вид недели"
+                      onClick={() => setWeekDisplayMode(weekDisplayMode === 'grid' ? 'single' : 'grid')}
                     >
-                      {sg === 'all' ? 'Все подгруппы' : `${sg}-я подгруппа`}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <ListFilter className={`w-4 h-4 mr-1 ${textMuted}`} />
-                  {[
-                    { id: 'all', label: 'Все типы' },
-                    { id: 'lecture', label: 'Лекции' },
-                    { id: 'practice', label: 'Практики' },
-                    { id: 'lab', label: 'Лабораторные' },
-                    { id: 'project', label: 'Проекты' },
-                  ].map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setTypeFilter(t.id as LessonType | 'all')}
-                      className={`px-2.5 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
-                        typeFilter === t.id
-                          ? accentClasses.soft
-                          : `${bgSurface} ${textMuted} hover:border-slate-600`
-                      }`}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* 3. САМИ ПАРЫ */}
-              <div className="space-y-3">
-                {lessonsForSelectedDate.length > 0 ? (
-                  lessonsForSelectedDate.map((lesson, idx) =>
-                    renderLessonCard(lesson, idx, lessonsForSelectedDate)
-                  )
-                ) : groupLessons.length === 0 ? (
-                  <div className={`p-8 rounded-2xl border text-center space-y-3 ${bgSurface}`}>
-                    <Calendar className={`w-10 h-10 mx-auto ${textMuted}`} />
-                    <div className="text-base font-semibold">
-                      Для группы {activeGroup.code} в официальном расписании ТОГУ на этот семестр нет записей (0 пар)
-                    </div>
-                    <p className={`text-xs max-w-md mx-auto ${textMuted}`}>
-                      Таблица #all_weeks на странице группы пуста. Выберите другую учебную группу во вкладке «Группы».
-                    </p>
-                  </div>
-                ) : (
-                  <div className={`p-8 rounded-2xl border text-center space-y-3 ${bgSurface}`}>
-                    <Calendar className={`w-10 h-10 mx-auto ${textMuted}`} />
-                    <div className="text-base font-semibold">
-                      В этот день ({formatHumanDate(selectedDateObj)}) занятий нет
-                    </div>
-                    <p className={`text-xs max-w-md mx-auto ${textMuted}`}>
-                      По официальному расписанию группы {activeGroup.code} на выбранный день или фильтр пары отсутствуют.
-                    </p>
-                    {(typeFilter !== 'all' || settings.subgroup !== 'all') && (
-                      <div className="flex items-center justify-center gap-2 pt-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTypeFilter('all');
-                            updateSettings({ subgroup: 'all' });
-                          }}
-                          className={`px-4 py-2 rounded-xl text-xs font-semibold ${accentClasses.btn}`}
-                        >
-                          Сбросить фильтры
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* 4. СТАТУС ТЕКУЩЕГО ВРЕМЕНИ И СВОДКА ДНЯ (перенесено вниз под пары) */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-2">
-                <div className={`lg:col-span-2 p-4 sm:p-5 rounded-2xl border flex flex-col justify-between ${bgSurface}`}>
-                  {liveStatusInfo.state === 'ongoing' && liveStatusInfo.lesson && (
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                          <Play className="w-3 h-3 fill-current" />
-                          Идёт {liveStatusInfo.lesson.pairNumber}-я пара ({liveStatusInfo.lesson.startTime} – {liveStatusInfo.lesson.endTime})
-                        </span>
-                        <span className="text-xs font-mono font-semibold text-emerald-400">
-                          Осталось {liveStatusInfo.leftMinutes} мин
-                        </span>
-                      </div>
-                      <h3 className="text-base sm:text-lg font-bold mb-1">
-                        {liveStatusInfo.lesson.subject}
-                      </h3>
-                      <p className={`text-xs sm:text-sm ${textMuted} mb-3`}>
-                        {liveStatusInfo.lesson.isOnline
-                          ? liveStatusInfo.lesson.room
-                          : `ауд. ${liveStatusInfo.lesson.room}`}{' '}
-                        • {liveStatusInfo.lesson.teacher}
-                      </p>
-                      <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${accentClasses.bar}`}
-                          style={{ width: `${liveStatusInfo.progress}%` }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {liveStatusInfo.state === 'upcoming' && liveStatusInfo.lesson && (
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${accentClasses.soft}`}>
-                          <Clock className="w-3.5 h-3.5" />
-                          {liveStatusInfo.isBreakBetweenPairs
-                            ? `Перемена • Следующая ${liveStatusInfo.lesson.pairNumber}-я пара в ${liveStatusInfo.lesson.startTime}`
-                            : `До начала пар • ${liveStatusInfo.lesson.pairNumber}-я пара в ${liveStatusInfo.lesson.startTime}`}
-                        </span>
-                        <span className={`text-xs font-mono ${textMuted}`}>
-                          Через {liveStatusInfo.waitMinutes} мин
-                        </span>
-                      </div>
-                      <h3 className="text-base sm:text-lg font-bold mb-1">
-                        {liveStatusInfo.lesson.subject}
-                      </h3>
-                      <p className={`text-xs sm:text-sm ${textMuted}`}>
-                        {liveStatusInfo.lesson.isOnline
-                          ? liveStatusInfo.lesson.room
-                          : `ауд. ${liveStatusInfo.lesson.room}`}{' '}
-                        • {liveStatusInfo.lesson.teacher}
-                      </p>
-                    </div>
-                  )}
-
-                  {liveStatusInfo.state === 'planned' && liveStatusInfo.lesson && (
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${accentClasses.soft}`}>
-                          <Calendar className="w-3.5 h-3.5" />
-                          {liveStatusInfo.label}
-                        </span>
-                        <span className={`text-xs font-mono ${textMuted}`}>
-                          Расписание по дате
-                        </span>
-                      </div>
-                      <h3 className="text-base sm:text-lg font-bold mb-1">
-                        Первая пара дня: {liveStatusInfo.lesson.subject} ({liveStatusInfo.lesson.pairNumber} пара, {liveStatusInfo.lesson.startTime}–{liveStatusInfo.lesson.endTime})
-                      </h3>
-                      <p className={`text-xs sm:text-sm ${textMuted}`}>
-                        {liveStatusInfo.lesson.isOnline
-                          ? liveStatusInfo.lesson.room
-                          : `ауд. ${liveStatusInfo.lesson.room}`}{' '}
-                        • {liveStatusInfo.lesson.teacher}
-                      </p>
-                    </div>
-                  )}
-
-                  {(liveStatusInfo.state === 'finished' || liveStatusInfo.state === 'free') && (
-                    <div className="flex items-center gap-3 my-auto">
-                      <div className={`p-3 rounded-xl ${bgSubtle}`}>
-                        <CheckCircle2 className="w-6 h-6 text-emerald-400" />
-                      </div>
-                      <div>
-                        <div className="font-semibold text-base">{liveStatusInfo.label}</div>
-                        <p className={`text-xs ${textMuted}`}>
-                          Кликните на любую карточку пары, чтобы добавить заметку или отметить отмену / перенос занятия
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className={`p-4 sm:p-5 rounded-2xl border flex flex-col justify-between ${bgSurface}`}>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className={`text-xs font-medium uppercase tracking-wider ${textMuted}`}>
-                      Сводка дня
-                    </span>
-                    <Building2 className={`w-4 h-4 ${accentClasses.text}`} />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 my-1">
-                    <div className={`p-2.5 rounded-xl border ${bgSubtle}`}>
-                      <div className={`text-[11px] ${textMuted}`}>Всего слотов</div>
-                      <div className="text-lg font-bold">
-                        {lessonsForSelectedDate.length}{' '}
-                        <span className="text-xs font-normal opacity-80">
-                          ({lessonsForSelectedDate.length * 1.5} ч)
-                        </span>
-                      </div>
-                    </div>
-                    <div className={`p-2.5 rounded-xl border ${bgSubtle}`}>
-                      <div className={`text-[11px] ${textMuted}`}>Время пар</div>
-                      <div className="text-sm font-bold font-mono mt-0.5">
-                        {lessonsForSelectedDate.length > 0
-                          ? `${lessonsForSelectedDate[0].startTime}–${
-                              lessonsForSelectedDate[lessonsForSelectedDate.length - 1].endTime
-                            }`
-                          : '—'}
-                      </div>
-                    </div>
-                  </div>
-                  <div className={`text-[11px] ${textMuted} mt-2 flex items-center justify-between`}>
-                    <span>Кампус: Тихоокеанская, 136</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const mon = getMondayOfWeek(selectedDateObj);
-                        jumpToDate(getIsoDateString(mon));
-                      }}
-                      className={`font-medium hover:underline ${accentClasses.text}`}
-                    >
-                      Пн (будни) →
+                      {weekDisplayMode === 'grid' ? <CalendarDays /> : <List />}
                     </button>
                   </div>
-                </div>
-              </div>
+                  {weekDisplayMode === 'single' && strip}
+                </>
+              )}
             </>
           )}
-
-          {/* =================================================================
-              ВКЛАДКА 2: «НЕДЕЛЯ» (Вся неделя целиком без переключения «По дням»)
-          ================================================================= */}
-          {activeTab === 'week' && !isLoadingSchedule && (scheduleMeta || isExplicitDemoActive) && (
+          {activeTab === 'calendar' && (
             <>
-              <div className={`p-4 sm:p-5 rounded-2xl border space-y-4 ${bgSurface}`}>
+              <div className="between heading">
                 <div>
-                  <h2 className="text-lg sm:text-xl font-bold">
-                    Расписание на всю неделю — группа {activeGroup.code}
-                  </h2>
-                  <p className={`text-xs sm:text-sm ${textMuted}`}>
-                    Полное расписание занятий по всем дням недели с учётом выбранной чётности и подгруппы
+                  <h1>Календарь</h1>
+                  <p className="month">
+                    {month.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}
                   </p>
                 </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800/60">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`text-xs font-medium ${textMuted}`}>Чётность недели:</span>
-                    <div className={`inline-flex p-1 rounded-xl border ${bgSubtle}`}>
-                      <button
-                        type="button"
-                        onClick={() => setWeekViewParity('odd')}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                          weekViewParity === 'odd' ? accentClasses.btn : textMuted
-                        }`}
-                      >
-                        Нечётная (Числитель)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setWeekViewParity('even')}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                          weekViewParity === 'even' ? accentClasses.btn : textMuted
-                        }`}
-                      >
-                        Чётная (Знаменатель)
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`text-xs ${textMuted}`}>Подгруппа:</span>
-                    <div className={`inline-flex p-1 rounded-xl border ${bgSubtle}`}>
-                      {(['all', '1', '2'] as SubgroupFilter[]).map((sg) => (
-                        <button
-                          key={sg}
-                          type="button"
-                          onClick={() => updateSettings({ subgroup: sg })}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
-                            settings.subgroup === sg ? accentClasses.btn : textMuted
-                          }`}
-                        >
-                          {sg === 'all' ? 'Все' : `${sg}-я`}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+                {arrows((v) => setMonth(new Date(month.getFullYear(), month.getMonth() + v, 1, 12)))}
               </div>
-
-              <div className="space-y-5">
-                {DAYS_OF_WEEK.map((day) => {
-                  const list = getLessonsForWeekday(day.id, weekViewParity);
-                  const isCurrentDow =
-                    weekViewParity === realTodayAcademicInfo.parity && realTodayDow === day.id;
-                  if (day.id === 7 && list.length === 0) return null;
-
+              <div className="monthGrid">
+                {DAYS_OF_WEEK.map((d) => (
+                  <small key={d.id}>{d.short}</small>
+                ))}
+                {Array.from({ length: calendarLength }, (_, i) => {
+                  const d = new Date(month.getFullYear(), month.getMonth(), i + 1, 12);
+                  const iso = getIsoDateString(d);
                   return (
-                    <div
-                      key={day.id}
-                      className={`p-4 sm:p-5 rounded-2xl border space-y-3 ${bgSurface} ${
-                        isCurrentDow ? 'ring-1 ring-emerald-500/50' : ''
-                      }`}
+                    <button
+                      key={iso}
+                      style={i === 0 ? { gridColumnStart: calendarStart + 1 } : undefined}
+                      aria-current={iso === realTodayIso ? 'date' : undefined}
+                      aria-pressed={iso === selectedDateIso}
+                      onClick={() => {
+                        setSelectedDateIso(iso);
+                        setActiveTab('today');
+                      }}
                     >
-                      <div className="flex items-center justify-between pb-2.5 border-b border-slate-800/60">
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-bold text-base sm:text-lg">{day.full}</h3>
-                          {isCurrentDow && (
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                              Сегодня
-                            </span>
-                          )}
-                        </div>
-                        <span className={`text-xs font-medium ${textMuted}`}>
-                          {list.length > 0
-                            ? `${list.length} ${list.length === 1 ? 'пара' : list.length < 5 ? 'пары' : 'пар'}`
-                            : 'Выходной / пар нет'}
-                        </span>
-                      </div>
-
-                      {list.length > 0 ? (
-                        <div className="space-y-3">
-                          {list.map((lesson, idx) => renderLessonCard(lesson, idx, list, 'week_view'))}
-                        </div>
-                      ) : (
-                        <p className={`text-xs py-3 text-center ${textMuted}`}>
-                          В этот день недели занятий по расписанию нет
-                        </p>
-                      )}
-                    </div>
+                      {i + 1}
+                    </button>
                   );
                 })}
               </div>
             </>
           )}
-
-          {/* =================================================================
-              ВКЛАДКА 3: «КАЛЕНДАРЬ» (Календарное расписание и сессия #cal_week)
-          ================================================================= */}
-          {activeTab === 'calendar' && !isLoadingSchedule && (
-            <div className="space-y-5">
-              <div className={`p-4 sm:p-5 rounded-2xl border space-y-3 ${bgSurface}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/60">
-                  <div>
-                    <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
-                      <span>Календарное расписание и сессия ({activeGroup.code})</span>
-                      <span className={`px-2.5 py-0.5 rounded-full text-xs ${accentClasses.soft}`}>
-                        {calendarEvents.length}
-                      </span>
-                    </h2>
-                    <p className={`text-xs sm:text-sm mt-0.5 ${textMuted}`}>
-                      Зачёты, дифференцированные зачёты, экзамены, консультации и защиты практик из раздела #cal_week ТОГУ
-                    </p>
+          {activeTab !== 'settings' && (
+            <>
+              {busy ? (
+                <div className="empty">
+                  <RefreshCw className="spin" />
+                  Загружаем расписание…
+                </div>
+              ) : (
+                (syncStatus.isStale || !ready || scheduleError) && (
+                  <div className="warning">
+                    <AlertCircle />
+                    <span>
+                      {ready ? 'Сохранённая копия · ' + syncTime : 'Не удалось загрузить расписание'}
+                    </span>
+                    <button onClick={() => loadGroupSchedule(activeGroup.id, true)}>Повторить</button>
                   </div>
+                )
+              )}
+              {ready && todayPage && list(lessonsForSelectedDate, selectedDateIso)}
+              {ready &&
+                activeTab === 'week' &&
+                DAYS_OF_WEEK.filter((d) => weekDisplayMode === 'grid' || weekSelectedDay === d.id).map(
+                  (d) => (
+                    <div key={d.id}>
+                      {weekDisplayMode === 'grid' && (
+                        <h2 className="weekday">
+                          {d.full} · {dateTitle(weekDate(d.id))}
+                        </h2>
+                      )}
+                      {list(getLessonsForWeekday(d.id, weekViewParity), getIsoDateString(weekDate(d.id)))}
+                    </div>
+                  ),
+                )}
+              {ready && activeTab === 'calendar' && (
+                <>
+                  <h3>События семестра</h3>
+                  {!calendarEvents.length && <p>Нет событий</p>}
+                  {calendarEvents.map((e) => (
+                    <article className="block event" key={e.id}>
+                      <small>
+                        {e.dateTitle} · {e.timeRange}
+                      </small>
+                      <strong>{e.subject}</strong>
+                      <p>
+                        {e.eventTypeShort} · {e.room} · {e.teacher}
+                      </p>
+                    </article>
+                  ))}
                   {scheduleMeta?.examsUrl && (
                     <a
-                      href={`https://togudv.ru${scheduleMeta.examsUrl}`}
+                      className="row"
+                      href={'https://togudv.ru' + scheduleMeta.examsUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className={`inline-flex items-center gap-1.5 text-xs font-semibold hover:underline ${accentClasses.text}`}
                     >
-                      <span>Экзамены на togudv.ru ({scheduleMeta.examsUrl})</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
+                      Экзамены на сайте ТОГУ <ArrowUpRight />
                     </a>
                   )}
-                </div>
-
-                {calendarEvents.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                    {calendarEvents.map((ev) => (
-                      <div key={ev.id} className={`p-4 rounded-xl border space-y-2 ${bgSubtle}`}>
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-bold text-sm">{ev.dateTitle}</span>
-                          <span className="font-mono font-semibold px-2 py-0.5 rounded bg-slate-800/80 text-slate-200">
-                            {ev.timeRange}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                            {ev.eventTypeShort}
-                          </span>
-                          {ev.sessionCategory && (
-                            <span className={`px-2 py-0.5 rounded text-[10px] ${bgSurface} ${textMuted}`}>
-                              {ev.sessionCategory}
-                            </span>
-                          )}
-                          {ev.isOnline && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                              ДИСТАН.
-                            </span>
-                          )}
-                        </div>
-                        <div className="font-semibold text-sm sm:text-base">{ev.subject}</div>
-                        <div className={`text-xs flex items-center justify-between pt-1 border-t border-slate-700/40 ${textMuted}`}>
-                          <span>{ev.room || 'По расписанию кафедры'}</span>
-                          <span>{ev.teacher}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className={`p-8 rounded-xl border text-center space-y-2 ${bgSubtle}`}>
-                    <BookOpen className={`w-8 h-8 mx-auto ${textMuted}`} />
-                    <div className="font-semibold text-sm">
-                      Для группы {activeGroup.code} событий в разделе календарного расписания (#cal_week) пока нет
-                    </div>
-                    <p className={`text-xs max-w-md mx-auto ${textMuted}`}>
-                      Когда деканат опубликует даты зачётов, консультаций или экзаменов на портале togudv.ru, они появятся в этой вкладке после синхронизации.
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
+                </>
+              )}
+            </>
           )}
-
-          {/* =================================================================
-              ВКЛАДКА 4: «ГРУППЫ» (Выбор группы, избранные группы и импорт HTML)
-          ================================================================= */}
-          {activeTab === 'groups' && (
-            <div className="space-y-5">
-              {/* Быстрое переключение избранных и проверочных групп (перенесено во вкладку Группы) */}
-              <div className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl border text-xs ${bgSurface}`}>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className={`font-medium ${textMuted}`}>Быстрый выбор и проверочные группы:</span>
-                  {[
-                    { id: '68805', label: 'СУЗ(с) - 51 (Офиц. HTML)' },
-                    { id: '66919', label: 'ПО(б) - 31 (HTML-макет)' },
-                    { id: '68375', label: 'Ю(б) - 41 (HTML-макет)' },
-                    { id: '69173', label: 'ПВГ - 61 (Пустое расписание)' },
-                  ].map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        updateSettings({ selectedGroupId: item.id });
-                        showToast(`Выбрана основная группа ID ${item.id}`);
-                      }}
-                      className={`px-2.5 py-1 rounded-lg font-medium border transition-colors ${
-                        activeGroup.id === item.id
-                          ? accentClasses.btn
-                          : `${bgSubtle} hover:border-slate-500`
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium border ${accentClasses.soft}`}
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Импортировать .html в БД</span>
+          {activeTab === 'settings' && (
+            <>
+              <h1 className="heading">Настройки</h1>
+              <h3>Учёба</h3>
+              <div className="block">
+                <button className="row" onClick={() => setPanel('groups')}>
+                  <Users />
+                  Группа<small>{activeGroup.code}</small>
+                  <ChevronRight />
+                </button>
+                <button className="row" onClick={() => setPanel('filters')}>
+                  <SlidersHorizontal />
+                  Подгруппа<small>{settings.subgroup === 'all' ? 'Все' : settings.subgroup}</small>
+                  <ChevronRight />
                 </button>
               </div>
-
-              <div className={`p-4 sm:p-5 rounded-2xl border space-y-4 ${bgSurface}`}>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-lg sm:text-xl font-bold">
-                      Каталог учебных групп ТОГУ ({filteredGroups.length} из {groupsCatalog.length})
-                    </h2>
-                    <p className={`text-xs sm:text-sm ${textMuted}`}>
-                      Выберите основную группу или добавьте группы в избранное (сохраняется в UserPreferencesStore)
-                    </p>
-                  </div>
-                  <a
-                    href="https://togudv.ru/rasp/groups/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`inline-flex items-center gap-1.5 text-xs font-medium hover:underline ${accentClasses.text}`}
-                  >
-                    <span>Справочник групп togudv.ru</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-
-                <div className="relative">
-                  <Search className={`w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 ${textMuted}`} />
-                  <input
-                    type="text"
-                    value={groupSearchQuery}
-                    onChange={(e) => setGroupSearchQuery(e.target.value)}
-                    placeholder="Поиск по коду группы (СУЗ(с) - 51, ПО(б) - 31, ПГС, Ю(б) - 41) или ID (68805)..."
-                    className={`w-full pl-11 pr-10 py-3 rounded-xl border text-sm focus:outline-none focus:ring-2 ${accentClasses.ring} ${bgSubtle}`}
-                  />
-                  {groupSearchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setGroupSearchQuery('')}
-                      aria-label="Очистить поиск"
-                      className={`absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:bg-slate-700/50 ${textMuted}`}
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {[INSTITUTES[0], ...Array.from(new Set(groupsCatalog.map(g => g.instituteShort)), short => ({id: short, short}))].map((inst) => (
-                    <button
-                      key={inst.id}
-                      type="button"
-                      onClick={() => setSelectedInstitute(inst.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all ${
-                        selectedInstitute === inst.id
-                          ? accentClasses.btn
-                          : `${bgSubtle} ${textMuted} hover:text-current`
-                      }`}
-                    >
-                      {inst.short}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap pt-1">
-                  {catalogWarning && <p className={textMuted}>{catalogWarning}</p>}
-                  <span className={`text-xs ${textMuted}`}>Курс обучения:</span>
-                  {(['all', ...Array.from(new Set(groupsCatalog.map(g => g.course))).sort((a,b) => a-b)] as const).map((c) => (
-                    <button
-                      key={String(c)}
-                      type="button"
-                      onClick={() => setSelectedCourse(c)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${
-                        selectedCourse === c ? accentClasses.soft : `${bgSubtle} ${textMuted}`
-                      }`}
-                    >
-                      {c === 'all' ? 'Все курсы' : `${c} курс`}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {filteredGroups.slice(0, 60).map((group) => {
-                  const isSelected = group.id === activeGroup.id;
-                  const isFav = favoriteGroupIds.includes(group.id);
-
-                  return (
-                    <div
-                      key={group.id}
-                      className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col justify-between ${bgSurface} ${
-                        isSelected ? `ring-2 ${accentClasses.ring}` : 'hover:border-slate-600'
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-start justify-between gap-2 mb-2">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-lg font-bold tracking-tight">{group.code}</span>
-                            <span className={`px-2 py-0.5 rounded-md text-xs font-medium border ${accentClasses.soft}`}>
-                              {group.instituteShort}
-                            </span>
-                            <span className={`px-2 py-0.5 rounded-md text-xs ${bgSubtle} ${textMuted}`}>
-                              {group.course} курс • {group.degree}
-                            </span>
-                            {group.hasOfficialSnapshot && (
-                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                                В БД (Офиц. HTML)
-                              </span>
-                            )}
-                            {group.isTestFixture && (
-                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                HTML-макет ТОГУ
-                              </span>
-                            )}
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => toggleFavoriteGroup(group.id)}
-                            title={isFav ? 'Убрать из избранного' : 'Добавить в избранное'}
-                            className={`p-2 rounded-xl border transition-colors ${
-                              isFav
-                                ? 'bg-amber-500/15 border-amber-500/40 text-amber-400'
-                                : `${bgSubtle} ${textMuted} hover:text-amber-300`
-                            }`}
-                          >
-                            <Star className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
-                          </button>
-                        </div>
-
-                        <p className="text-sm font-medium leading-snug mb-2">{group.name}</p>
-                        <div className={`text-xs space-y-1 ${textMuted}`}>
-                          <div>Подразделение: {group.instituteFull}</div>
-                          <div>
-                            Форма: {group.form} • Код: {group.specializationCode} • URL: /rasp/groups/{group.id}/
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 pt-3 border-t border-slate-800/60 flex items-center justify-between gap-2">
-                        <span className={`text-xs font-mono ${textMuted}`}>{group.headmanDemo}</span>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            updateSettings({ selectedGroupId: group.id });
-                            showToast(`Выбрана основная группа ${group.code} (ID ${group.id})`);
-                            setActiveTab('today');
-                          }}
-                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
-                            isSelected
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                              : accentClasses.btn
-                          }`}
-                        >
-                          {isSelected ? (
-                            <>
-                              <Check className="w-3.5 h-3.5" />
-                              <span>Активная группа</span>
-                            </>
-                          ) : (
-                            <span>Выбрать группу</span>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {filteredGroups.length === 0 && (
-                <div className={`p-8 rounded-2xl border text-center space-y-3 ${bgSurface}`}>
-                  <Users className={`w-10 h-10 mx-auto ${textMuted}`} />
-                  <div className="font-semibold">Группы по запросу «{groupSearchQuery}» не найдены</div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setGroupSearchQuery('');
-                      setSelectedInstitute('all');
-                      setSelectedCourse('all');
-                    }}
-                    className={`px-4 py-2 rounded-xl text-xs font-semibold ${accentClasses.btn}`}
-                  >
-                    Показать все группы ТОГУ
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* =================================================================
-              ВКЛАДКА 5: «НАСТРОЙКИ» (Включая расписание уведомлений и БД)
-          ================================================================= */}
-          {activeTab === 'settings' && (
-            <div className="space-y-6">
-              {/* Блок уведомлений и экрана блокировки Android (перенесён исключительно в Настройки) */}
-              <div className={`p-5 rounded-2xl border space-y-4 ${bgSurface}`}>
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/60">
-                  <div className="flex items-center gap-2.5">
-                    <Smartphone className={`w-5 h-5 ${accentClasses.text}`} />
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-base font-bold">
-                          Экран блокировки Android и расписание уведомлений
-                        </h3>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30">
-                          Asia/Vladivostok (ХБР, UTC+10)
-                        </span>
-                      </div>
-                      <p className={`text-xs ${textMuted}`}>
-                        Карточка ближайшей пары на заблокированном экране (Ongoing Notification #1001 + будильники за {notificationLeadMinutes} мин)
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <div className={`inline-flex items-center p-1 rounded-xl border ${bgSubtle}`}>
-                      {([5, 10, 15, 30] as NotificationLeadMinutes[]).map((mins) => (
-                        <button
-                          key={mins}
-                          type="button"
-                          onClick={() => updateNotificationLead(mins)}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                            notificationLeadMinutes === mins ? accentClasses.btn : textMuted
-                          }`}
-                        >
-                          за {mins} мин
-                        </button>
-                      ))}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => toggleNotificationsMaster(!notificationsEnabled)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
-                        notificationsEnabled
-                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                          : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                      }`}
-                    >
-                      <BellRing className="w-3.5 h-3.5" />
-                      <span>{notificationsEnabled ? 'Уведомления ВКЛ' : 'Уведомления ВЫКЛ'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {notificationsEnabled ? (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div className="rounded-2xl p-4 bg-gradient-to-br from-slate-900 via-[#0E172A] to-slate-950 border border-slate-700/80 text-slate-100 shadow-xl space-y-3">
-                      <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
-                        <span>ANDROID LOCK SCREEN • VISIBILITY_PUBLIC</span>
-                        <span>{notificationReport.ongoingLockScreenCard?.updatedAtKhabarovsk || currentSimulatedTimeLabel} ХБР</span>
-                      </div>
-
-                      {notificationReport.ongoingLockScreenCard && (
-                        <div className="p-3.5 rounded-xl bg-slate-800/90 border border-slate-600/60 space-y-2 shadow-md">
-                          <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="inline-flex items-center gap-1.5 font-semibold text-blue-300">
-                              <GraduationCap className="w-3.5 h-3.5" />
-                              <span>ТОГУ.Расписание • {notificationReport.ongoingLockScreenCard.groupCode}</span>
-                            </span>
-                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px]">
-                              ongoing: true (#1001)
-                            </span>
-                          </div>
-
-                          <div className="text-xs font-bold text-amber-300">
-                            {notificationReport.ongoingLockScreenCard.headline}
-                          </div>
-
-                          <div className="text-sm font-bold leading-snug text-white">
-                            {notificationReport.ongoingLockScreenCard.subject}
-                          </div>
-
-                          <div className="text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-700/70">
-                            <span className="font-mono font-semibold">
-                              {notificationReport.ongoingLockScreenCard.timeRange}
-                            </span>
-                            <span>{notificationReport.ongoingLockScreenCard.roomAndBuilding}</span>
-                          </div>
-
-                          {typeof notificationReport.ongoingLockScreenCard.progressPercent === 'number' && (
-                            <div className="w-full h-1.5 rounded-full bg-slate-950 overflow-hidden mt-1">
-                              <div
-                                className="h-full bg-emerald-400 rounded-full"
-                                style={{ width: `${notificationReport.ongoingLockScreenCard.progressPercent}%` }}
-                              />
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold flex items-center gap-1.5">
-                          <Bell className={`w-4 h-4 ${accentClasses.text}`} />
-                          <span>
-                            Запланировано будильников на день: {notificationReport.scheduledCount}
-                          </span>
-                        </span>
-                        <span className="font-mono text-[11px] text-emerald-400">
-                          Дубликатов предотвращено: {notificationReport.duplicatesPrevented}
-                        </span>
-                      </div>
-
-                      {notificationReport.cancelledLessonAlerts.length > 0 && (
-                        <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-200">
-                          <strong>Автоматически снято с очереди ({notificationReport.cancelledLessonAlerts.length}):</strong>{' '}
-                          {notificationReport.cancelledLessonAlerts
-                            .map((c) => `${c.pairNumber} пара «${c.subject}» (отменена)`)
-                            .join('; ')}
-                        </div>
-                      )}
-
-                      {notificationReport.activeNotifications.length > 0 ? (
-                        <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                          {notificationReport.activeNotifications.map((n) => (
-                            <div
-                              key={n.dedupKey}
-                              className={`p-3 rounded-xl border text-xs space-y-1 ${bgSubtle}`}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="font-mono font-bold text-emerald-400">
-                                  Сработает в {n.triggerTimeKhabarovsk}
-                                </span>
-                                <span className={`font-mono text-[10px] ${textMuted}`}>
-                                  ID #{n.notificationId}
-                                </span>
-                              </div>
-                              <div className="font-semibold">{n.title}</div>
-                              <div className={`text-[11px] ${textMuted} line-clamp-1`}>{n.body}</div>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className={`p-4 rounded-xl border text-xs text-center ${bgSubtle} ${textMuted}`}>
-                          На выбранную дату активных занятий для постановки уведомлений нет
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <div className={`p-4 rounded-xl border text-xs flex items-center justify-between ${bgSubtle}`}>
-                    <span className={textMuted}>
-                      Локальные уведомления о предстоящих парах сейчас отключены (очередь очищена: 0 активных будильников).
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => toggleNotificationsMaster(true)}
-                      className={`px-3 py-1.5 rounded-lg font-semibold ${accentClasses.btn}`}
-                    >
-                      Включить уведомления
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Блок: Пользовательские настройки (UserPreferencesStore) */}
-              <div className={`p-5 rounded-2xl border space-y-4 ${bgSurface}`}>
-                <div className="flex items-center gap-2.5 pb-2 border-b border-slate-800/60">
-                  <GraduationCap className={`w-5 h-5 ${accentClasses.text}`} />
-                  <h2 className="text-base sm:text-lg font-bold">
-                    Пользовательские настройки (UserPreferencesStore)
-                  </h2>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium mb-1.5">
-                      Ваша основная учебная группа ТОГУ (из {groupsCatalog.length} групп)
-                    </label>
-                    <select
-                      value={settings.selectedGroupId}
-                      onChange={(e) => {
-                        updateSettings({ selectedGroupId: e.target.value });
-                        const grp = groupsCatalog.find((g) => g.id === e.target.value);
-                        if (grp) showToast(`Основная группа изменена на ${grp.code}`);
-                      }}
-                      className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none ${bgSubtle}`}
-                    >
-                      {groupsCatalog.slice(0, 120).map((g) => (
-                        <option key={g.id} value={g.id} className="bg-slate-900 text-slate-100">
-                          {g.code} ({g.instituteShort}, {g.course} курс) — ID {g.id}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium mb-1.5">
-                      Подгруппа для лабораторных и практик
-                    </label>
-                    <div className={`grid grid-cols-3 gap-1.5 p-1 rounded-xl border ${bgSubtle}`}>
-                      {(['all', '1', '2'] as SubgroupFilter[]).map((sg) => (
-                        <button
-                          key={sg}
-                          type="button"
-                          onClick={() => {
-                            updateSettings({ subgroup: sg });
-                            showToast(
-                              sg === 'all'
-                                ? 'Отображаются обе подгруппы'
-                                : `Выбрана ${sg}-я подгруппа`
-                            );
-                          }}
-                          className={`py-2 rounded-lg text-xs font-semibold transition-all ${
-                            settings.subgroup === sg ? accentClasses.btn : textMuted
-                          }`}
-                        >
-                          {sg === 'all' ? 'Обе (Все)' : `${sg} подгруппа`}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Блок: Внешний вид и тема оформления */}
-              <div className={`p-5 rounded-2xl border space-y-4 ${bgSurface}`}>
-                <div className="flex items-center gap-2.5 pb-2 border-b border-slate-800/60">
-                  <SlidersHorizontal className={`w-5 h-5 ${accentClasses.text}`} />
-                  <h2 className="text-base sm:text-lg font-bold">Тема оформления и интерфейс</h2>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium mb-2">Цветовая тема</label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {[
-                        { id: 'dark' as ThemeMode, label: 'Тёмная (Slate)', icon: Moon },
-                        { id: 'oled' as ThemeMode, label: 'OLED Чёрная', icon: Sparkles },
-                        { id: 'light' as ThemeMode, label: 'Светлая', icon: Sun },
-                      ].map((t) => {
-                        const Icon = t.icon;
-                        return (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => updateSettings({ theme: t.id })}
-                            className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border text-xs font-medium transition-all ${
-                              settings.theme === t.id
-                                ? `${accentClasses.soft} ring-2 ${accentClasses.ring}`
-                                : `${bgSubtle} ${textMuted}`
-                            }`}
-                          >
-                            <Icon className="w-4 h-4" />
-                            <span>{t.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium mb-2">Акцентный цвет</label>
-                    <div className="grid grid-cols-4 gap-2">
-                      {[
-                        { id: 'blue' as AccentColor, label: 'ТОГУ Синий', dot: 'bg-blue-500' },
-                        { id: 'emerald' as AccentColor, label: 'Изумруд', dot: 'bg-emerald-500' },
-                        { id: 'violet' as AccentColor, label: 'Индиго', dot: 'bg-violet-500' },
-                        { id: 'amber' as AccentColor, label: 'Янтарь', dot: 'bg-amber-500' },
-                      ].map((ac) => (
-                        <button
-                          key={ac.id}
-                          type="button"
-                          onClick={() => updateSettings({ accent: ac.id })}
-                          className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border text-xs font-medium transition-all ${
-                            settings.accent === ac.id
-                              ? `${accentClasses.soft} ring-2 ${accentClasses.ring}`
-                              : `${bgSubtle} ${textMuted}`
-                          }`}
-                        >
-                          <span className={`w-4 h-4 rounded-full ${ac.dot}`} />
-                          <span>{ac.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-2.5 pt-2">
-                  {[
-                    {
-                      key: 'showWindows' as const,
-                      title: 'Показывать «окна» между парами',
-                      desc: 'Отображать информационную вставку, если между занятиями есть свободная пара',
-                    },
-                    {
-                      key: 'showBigBreak' as const,
-                      title: 'Показывать большой обеденный перерыв (13:20 – 13:50)',
-                      desc: 'Выделять 30-минутный перерыв между 3-й и 4-й парой',
-                    },
-                    {
-                      key: 'showPairNumbers' as const,
-                      title: 'Показывать номер пары (1–8 пара)',
-                      desc: 'Отображать бейдж с порядковым номером пары рядом со временем',
-                    },
-                    {
-                      key: 'compactCards' as const,
-                      title: 'Компактный режим карточек',
-                      desc: 'Уменьшить внутренние отступы карточек для небольших экранов',
-                    },
-                  ].map((opt) => (
-                    <div
-                      key={opt.key}
-                      className={`flex items-center justify-between p-3.5 rounded-xl border ${bgSubtle}`}
-                    >
-                      <div>
-                        <div className="text-sm font-medium">{opt.title}</div>
-                        <div className={`text-xs ${textMuted}`}>{opt.desc}</div>
-                      </div>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={settings[opt.key]}
-                        onClick={() => updateSettings({ [opt.key]: !settings[opt.key] })}
-                        className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors ${
-                          settings[opt.key] ? accentClasses.bar : 'bg-slate-700'
-                        }`}
-                      >
-                        <span
-                          className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
-                            settings[opt.key] ? 'translate-x-5' : 'translate-x-0'
-                          }`}
-                        />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Блок: Управление реляционной базой расписания (SharedScheduleDB) */}
-              <div className={`p-5 rounded-2xl border space-y-4 ${bgSurface}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/60">
-                  <div className="flex items-center gap-2.5">
-                    <Database className={`w-5 h-5 ${accentClasses.text}`} />
-                    <div>
-                      <h2 className="text-base sm:text-lg font-bold">
-                        Централизованная база расписания (SharedScheduleDB)
-                      </h2>
-                      <p className={`text-xs ${textMuted}`}>
-                        ID устройства: {userPrefs.deviceAnonId}
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => loadGroupSchedule(activeGroup.id, true)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold ${accentClasses.btn}`}
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isLoadingSchedule ? 'animate-spin' : ''}`} />
-                    <span>Проверить обновления</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
-                  {[
-                    { label: 'Групп в каталоге', val: groupsCatalog.length, table: 'student_groups' },
-                    { label: 'Дисциплин', val: dbStats.subjectsCount, table: 'subjects' },
-                    { label: 'Преподавателей', val: dbStats.teachersCount, table: 'teachers' },
-                    { label: 'Аудиторий', val: dbStats.classroomsCount, table: 'classrooms' },
-                    { label: 'Слотов занятий', val: dbStats.slotsCount, table: 'schedule_slots' },
-                    { label: 'Отмен / Переносов', val: dbStats.overridesCount, table: 'schedule_overrides' },
-                  ].map((stat) => (
-                    <div key={stat.table} className={`p-3 rounded-xl border ${bgSubtle}`}>
-                      <div className={`text-[11px] font-mono ${textMuted}`}>{stat.table}</div>
-                      <div className="text-xl font-bold mt-0.5">{stat.val}</div>
-                      <div className={`text-[11px] ${textMuted}`}>{stat.label}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className={`p-5 rounded-2xl border space-y-3 ${bgSurface}`}>
-                  <div className="flex items-center gap-2 font-bold text-base">
-                    <Clock className={`w-5 h-5 ${accentClasses.text}`} />
-                    <span>Расписание звонков ТОГУ</span>
-                  </div>
-                  <div className="space-y-1.5 text-xs">
-                    {TOGU_BELL_SCHEDULE.map((slot) => (
-                      <div
-                        key={slot.pairNumber}
-                        className={`flex items-center justify-between px-3 py-2 rounded-lg ${bgSubtle}`}
-                      >
-                        <span className="font-semibold">{slot.pairNumber} пара</span>
-                        <span className="font-mono font-medium">
-                          {slot.start} – {slot.end}
-                        </span>
-                        <span className={textMuted}>{slot.breakAfter || 'Конец дня'}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className={`p-5 rounded-2xl border flex flex-col justify-between space-y-4 ${bgSurface}`}>
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 font-bold text-base">
-                      <Info className={`w-5 h-5 ${accentClasses.text}`} />
-                      <span>Обозначения корпусов ТОГУ</span>
-                    </div>
-                    <div className="space-y-2 text-xs">
-                      {[
-                        { code: 'ц (502ц, 326ц)', desc: 'Центральный корпус (ул. Тихоокеанская, 136)' },
-                        { code: 'ца (357ца)', desc: 'Центрально-административный блок (Тихоокеанская, 136)' },
-                        { code: 'л (237л, 405л)', desc: 'Левое крыло главного корпуса (Тихоокеанская, 136)' },
-                        { code: 'п (311п, 417п)', desc: 'Правое крыло главного корпуса (Тихоокеанская, 136)' },
-                        { code: 'ДИСТАН.', desc: 'Электронная информационно-образовательная среда (Онлайн)' },
-                      ].map((b) => (
-                        <div key={b.code} className={`flex items-center justify-between p-2.5 rounded-lg ${bgSubtle}`}>
-                          <span className="font-mono font-bold">{b.code}</span>
-                          <span className={`text-right ${textMuted}`}>{b.desc}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-800/60 flex items-center justify-between gap-2">
-                    <span className={`text-xs ${textMuted}`}>
-                      Реляционная БД + Уведомления + Настройки
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const defPrefs = createDefaultUserPreferences();
-                        saveUserPreferences(defPrefs);
-                        setUserPrefs(defPrefs);
-                        setExplicitDemoConfirmedForGroup({});
-                        showToast('Пользовательские настройки сброшены (общая БД расписания сохранена)');
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition-colors"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Сбросить настройки</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* =================================================================
-              НИЖНИЙ БЛОК СТАТУСА БАЗЫ ДАННЫХ (Перенесён в самый низ страницы)
-          ================================================================= */}
-          <div
-            className={`mt-6 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs ${
-              scheduleMeta?.sourceKind === 'official_snapshot' || scheduleMeta?.sourceKind === 'official_live' || scheduleMeta?.sourceKind === 'user_imported_html'
-                ? isLight
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                  : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-200'
-                : isLight
-                ? 'bg-amber-50 border-amber-200 text-amber-900'
-                : 'bg-amber-500/10 border-amber-500/25 text-amber-200'
-            }`}
-          >
-            <div className="flex items-center gap-2 flex-wrap">
-              {scheduleMeta?.sourceKind === 'official_snapshot' || scheduleMeta?.sourceKind === 'official_live' ? (
-                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold uppercase text-[10px] border border-emerald-500/30">
-                  Официальные данные в БД
-                </span>
-              ) : scheduleMeta?.sourceKind === 'user_imported_html' ? (
-                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold uppercase text-[10px] border border-emerald-500/30">
-                  Импортированный HTML в БД
-                </span>
-              ) : scheduleMeta?.sourceKind === 'test_html_fixture' ? (
-                <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold uppercase text-[10px] border border-amber-500/30">
-                  Проверочный HTML-макет ТОГУ
-                </span>
-              ) : isExplicitDemoActive ? (
-                <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold uppercase text-[10px] border border-rose-500/30">
-                  Демо-режим
-                </span>
-              ) : (
-                <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold uppercase text-[10px]">
-                  Ожидание синхронизации
-                </span>
-              )}
-
-              <span>
-                {scheduleMeta ? (
+              <h3>Уведомления</h3>
+              <div className="block">
+                <Toggle
+                  icon={<Bell />}
+                  title="Изменения расписания"
+                  value={notificationsEnabled}
+                  change={toggleNotificationsMaster}
+                />
+                {notificationsEnabled && (
                   <>
-                    Группа <strong>{scheduleMeta.groupCode}</strong> (ID {scheduleMeta.groupId}) •{' '}
-                    {scheduleMeta.semester} • Посл. синхр.:{' '}
-                    <strong className="font-mono">{formatDateTimeRu(scheduleMeta.lastSyncedAtIso)}</strong>
-                    {' '}• Посл. попытка:{' '}
-                    <strong className="font-mono">{syncStatus.lastCheckedKhabarovsk || '—'}</strong>
-                  </>
-                ) : (
-                  <>Группа {activeGroup.code} (ID {activeGroup.id})</>
-                )}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <a
-                href={`https://togudv.ru/rasp/groups/${activeGroup.id}/`}
-                target="_blank"
-                rel="noreferrer"
-                className="underline font-medium hover:opacity-80 inline-flex items-center gap-1 text-[11px]"
-              >
-                <span>togudv.ru</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
-              <button
-                type="button"
-                onClick={() => {
-                  setSyncModalTab('status');
-                  setIsSyncModalOpen(true);
-                }}
-                className="px-2.5 py-1 rounded-lg border border-cyan-500/30 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 font-medium inline-flex items-center gap-1 text-xs transition-colors"
-              >
-                <History className="w-3 h-3" />
-                <span>Журнал и тесты</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => loadGroupSchedule(activeGroup.id, true)}
-                disabled={isLoadingSchedule}
-                className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold inline-flex items-center gap-1 text-xs transition-colors"
-              >
-                <RefreshCw className={`w-3 h-3 ${isLoadingSchedule ? 'animate-spin' : ''}`} />
-                <span>Обновить</span>
-              </button>
-            </div>
-          </div>
-        </main>
-      </div>
-
-      {/* =====================================================================
-          НИЖНЯЯ НАВИГАЦИЯ (ДЛЯ МОБИЛЬНЫХ УСТРОЙСТВ — до md)
-      ===================================================================== */}
-      <nav
-        className={`md:hidden fixed bottom-0 inset-x-0 z-30 border-t backdrop-blur-lg px-2 py-1.5 ${bgSurface}`}
-      >
-        <div className="grid grid-cols-5 gap-1 max-w-md mx-auto">
-          {[
-            { id: 'today' as NavTab, label: 'Сегодня', icon: Calendar },
-            { id: 'week' as NavTab, label: 'Неделя', icon: Layers },
-            { id: 'calendar' as NavTab, label: 'Календарь', icon: BookOpen },
-            { id: 'groups' as NavTab, label: 'Группы', icon: Users },
-            { id: 'settings' as NavTab, label: 'Настройки', icon: Settings },
-          ].map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition-colors ${
-                  isActive ? accentClasses.text : textMuted
-                }`}
-              >
-                <Icon className="w-5 h-5 mb-0.5" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-
-      {/* =====================================================================
-          МОДАЛЬНОЕ ОКНО КАРТОЧКИ ЗАНЯТИЯ, ЗАМЕТКИ И ОТМЕТКИ ОБ ОТМЕНЕ / ПЕРЕНОСЕ
-      ===================================================================== */}
-      {inspectedLesson && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
-          <div className={`w-full max-w-lg rounded-2xl border p-5 sm:p-6 space-y-4 shadow-2xl my-auto ${bgSurface}`}>
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className={`px-2.5 py-1 rounded-lg text-xs font-bold ${accentClasses.btn}`}>
-                  {inspectedLesson.pairNumber} пара ({inspectedLesson.startTime} – {inspectedLesson.endTime})
-                </span>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                    isLight
-                      ? LESSON_TYPE_META[inspectedLesson.type].badgeLight
-                      : LESSON_TYPE_META[inspectedLesson.type].badgeDark
-                  }`}
-                >
-                  {inspectedLesson.eventTypeFull || LESSON_TYPE_META[inspectedLesson.type].label}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setInspectedLesson(null)}
-                className={`p-1.5 rounded-xl border ${bgSubtle} hover:opacity-80`}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <h3 className="text-lg font-bold leading-snug">{inspectedLesson.subject}</h3>
-
-            <div className={`p-3.5 rounded-xl border space-y-2.5 text-xs sm:text-sm ${bgSubtle}`}>
-              <div className="flex items-start gap-2.5">
-                <MapPin className={`w-4 h-4 mt-0.5 shrink-0 ${accentClasses.text}`} />
-                <div>
-                  <div className="font-semibold">
-                    {inspectedLesson.isOnline ? inspectedLesson.room : `Аудитория ${inspectedLesson.room}`}
-                    {inspectedLesson.roomUrl && (
-                      <a
-                        href={`https://togudv.ru${inspectedLesson.roomUrl}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="ml-2 text-xs underline opacity-80"
-                      >
-                        ({inspectedLesson.roomUrl})
-                      </a>
-                    )}
-                  </div>
-                  <div className={`text-xs ${textMuted}`}>{inspectedLesson.building}</div>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2.5">
-                <User className={`w-4 h-4 mt-0.5 shrink-0 ${accentClasses.text}`} />
-                <div>
-                  <div className="font-semibold">
-                    {inspectedLesson.teacher}
-                    {inspectedLesson.teacherUrl && (
-                      <a
-                        href={`https://togudv.ru${inspectedLesson.teacherUrl}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="ml-2 text-xs underline opacity-80"
-                      >
-                        ({inspectedLesson.teacherUrl})
-                      </a>
-                    )}
-                  </div>
-                  <div className={`text-xs ${textMuted}`}>
-                    {inspectedLesson.teacherTitle}
-                    {inspectedLesson.dateRange ? ` • Период: ${inspectedLesson.dateRange}` : ''}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <Layers className={`w-4 h-4 shrink-0 ${accentClasses.text}`} />
-                <span className="text-xs">
-                  Неделя:{' '}
-                  <strong>
-                    {inspectedLesson.weekParity === 'both'
-                      ? 'Каждую неделю (weektype-0)'
-                      : inspectedLesson.weekParity === 'odd'
-                      ? 'Только нечётная / Числитель (Ч, weektype-1)'
-                      : 'Только чётная / Знаменатель (З, weektype-2)'}
-                  </strong>
-                  {inspectedLesson.subgroup && inspectedLesson.subgroup !== 'all'
-                    ? ` • ${inspectedLesson.subgroup}-я подгруппа`
-                    : ' • Вся группа'}
-                </span>
-              </div>
-            </div>
-
-            {/* Управление статусом пары в БД: Норма / Отменено / Перенесено (Требование 5) */}
-            {inspectedLesson.slotKey && (
-              <div className={`p-3.5 rounded-xl border space-y-3 ${bgSubtle}`}>
-                <label className="block text-xs font-bold">
-                  Статус занятия в расписании (таблица schedule_overrides):
-                </label>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {[
-                    { id: 'normal' as LessonOverrideStatus, label: 'По расписанию' },
-                    { id: 'cancelled' as LessonOverrideStatus, label: 'Отменено' },
-                    { id: 'rescheduled' as LessonOverrideStatus, label: 'Перенесено' },
-                  ].map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => setOverrideStatusDraft(st.id)}
-                      className={`py-1.5 px-2 rounded-lg text-xs font-semibold border transition-all ${
-                        overrideStatusDraft === st.id
-                          ? st.id === 'cancelled'
-                            ? 'bg-rose-600 text-white border-transparent'
-                            : st.id === 'rescheduled'
-                            ? 'bg-amber-600 text-white border-transparent'
-                            : accentClasses.btn
-                          : `${bgSurface} ${textMuted}`
-                      }`}
-                    >
-                      {st.label}
-                    </button>
-                  ))}
-                </div>
-
-                {overrideStatusDraft === 'rescheduled' && (
-                  <div className="grid grid-cols-3 gap-2 pt-1">
-                    <div>
-                      <label className="block text-[11px] mb-1">Новая аудитория</label>
-                      <input
-                        type="text"
-                        value={overrideNewRoomDraft}
-                        onChange={(e) => setOverrideNewRoomDraft(e.target.value)}
-                        placeholder="Напр. 405л"
-                        className={`w-full px-2.5 py-1.5 rounded-lg border text-xs ${bgSurface}`}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] mb-1">Номер пары</label>
+                    <label className="row">
+                      <Clock />
+                      Напоминать за
                       <select
-                        value={overrideNewPairDraft}
-                        onChange={(e) => setOverrideNewPairDraft(Number(e.target.value))}
-                        className={`w-full px-2 py-1.5 rounded-lg border text-xs ${bgSurface}`}
+                        value={notificationLeadMinutes}
+                        onChange={(e) =>
+                          updateNotificationLead(Number(e.target.value) as NotificationLeadMinutes)
+                        }
                       >
-                        {TOGU_BELL_SCHEDULE.map((b) => (
-                          <option key={b.pairNumber} value={b.pairNumber} className="bg-slate-900 text-slate-100">
-                            {b.pairNumber} пара ({b.start})
+                        {[5, 10, 15, 30].map((m) => (
+                          <option key={m} value={m}>
+                            {m} мин
                           </option>
                         ))}
                       </select>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] mb-1">Новая дата</label>
-                      <input
-                        type="text"
-                        value={overrideNewDateDraft}
-                        onChange={(e) => setOverrideNewDateDraft(e.target.value)}
-                        placeholder="Напр. 21.10.2026"
-                        className={`w-full px-2.5 py-1.5 rounded-lg border text-xs ${bgSurface}`}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {overrideStatusDraft !== 'normal' && (
-                  <div>
-                    <label className="block text-[11px] mb-1">
-                      Причина отмены или комментарий к переносу:
                     </label>
-                    <input
-                      type="text"
-                      value={overrideReasonDraft}
-                      onChange={(e) => setOverrideReasonDraft(e.target.value)}
-                      placeholder="Например: По распоряжению деканата / командировка преподавателя"
-                      className={`w-full px-3 py-1.5 rounded-lg border text-xs ${bgSurface}`}
+                    <Toggle
+                      title="Экран блокировки"
+                      value={lockScreenOngoingEnabled}
+                      change={(v) => {
+                        setLockScreenOngoingEnabled(v);
+                        localStorage.setItem('togu_notif_ongoing_v1', JSON.stringify(v));
+                      }}
                     />
-                  </div>
+                  </>
                 )}
               </div>
-            )}
-
-            <div>
-              <label className="block text-xs font-semibold mb-1.5">
-                Личная заметка студента (сохраняется отдельно в UserPreferencesStore):
-              </label>
+              <h3>Вид расписания</h3>
+              <div className="block">
+                <label className="row">
+                  <Moon />
+                  Тема
+                  <select
+                    value={settings.theme}
+                    onChange={(e) => updateSettings({ theme: e.target.value as ThemeMode })}
+                  >
+                    <option value="dark">Графит</option>
+                    <option value="oled">Чёрная</option>
+                    <option value="light">Светлая</option>
+                  </select>
+                </label>
+                {settingsRows.map(([key, title]) => (
+                  <Toggle
+                    key={key}
+                    title={title}
+                    value={settings[key]}
+                    change={(v) => updateSettings({ [key]: v })}
+                  />
+                ))}
+              </div>
+              <h3>Данные</h3>
+              <div className="block">
+                <button className="row" onClick={() => setPanel('sync')}>
+                  <RefreshCw />
+                  Синхронизация
+                  <ChevronRight />
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+        {!modal && toastMessage && (
+          <div role="status" className="toast">
+            {toastMessage}
+          </div>
+        )}
+        <input hidden ref={fileInputRef} type="file" accept=".html,.htm" onChange={handleHtmlFileUpload} />
+      </main>
+      <footer>{nav}</footer>
+      <dialog
+        ref={dialog}
+        onCancel={close}
+        onClick={(e) => {
+          if (e.target === dialog.current) close();
+        }}
+        aria-labelledby="modalTitle"
+      >
+        <div className="sheet">
+          <div className="between">
+            <h2 id="modalTitle">
+              {panel === 'groups'
+                ? 'Выбор группы'
+                : panel === 'filters'
+                  ? 'Фильтры'
+                  : panel === 'sync'
+                    ? 'Синхронизация'
+                    : 'Занятие'}
+            </h2>
+            <button className="round" aria-label="Закрыть" onClick={close}>
+              <X />
+            </button>
+          </div>
+          {panel === 'filters' && (
+            <>
+              {filters}
+              <button className="primary" onClick={close}>
+                Готово
+              </button>
+            </>
+          )}
+          {panel === 'groups' && (
+            <>
+              <div className="search">
+                <Search />
+                <input
+                  placeholder="Найти группу"
+                  value={groupSearchQuery}
+                  onChange={(e) => {
+                    setGroupSearchQuery(e.target.value);
+                    setLimit(40);
+                  }}
+                />
+              </div>
+              <div className="tools">
+                <select
+                  aria-label="Институт"
+                  value={selectedInstitute}
+                  onChange={(e) => setSelectedInstitute(e.target.value)}
+                >
+                  <option value="all">Все институты</option>
+                  {Array.from(new Set(groupsCatalog.map((g) => g.instituteShort))).map((i) => (
+                    <option key={i}>{i}</option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Курс"
+                  value={selectedCourse}
+                  onChange={(e) => setSelectedCourse(Number(e.target.value) || 'all')}
+                >
+                  <option value="all">Все курсы</option>
+                  {Array.from(new Set(groupsCatalog.map((g) => g.course)))
+                    .sort((a, b) => a - b)
+                    .map((i) => (
+                      <option key={i} value={i}>
+                        {i} курс
+                      </option>
+                    ))}
+                </select>
+                <button
+                  className="round"
+                  aria-label="Только избранные"
+                  aria-pressed={favoritesOnly}
+                  onClick={() => setFavoritesOnly(!favoritesOnly)}
+                >
+                  <Star />
+                </button>
+              </div>
+              {catalogWarning && <p>{catalogWarning}</p>}
+              {!groups.length && <div className="empty">Группы не найдены</div>}
+              {groups.slice(0, limit).map((g) => (
+                <div className="choice" key={g.id}>
+                  <button onClick={() => goGroup(g.id)}>
+                    <b>{g.code}</b>
+                    <small>
+                      {g.instituteShort} · {g.course} курс
+                    </small>
+                    {g.id === activeGroup.id && <Check />}
+                  </button>
+                  <button
+                    className="round"
+                    aria-label={'Избранное ' + g.code}
+                    aria-pressed={favoriteGroupIds.includes(g.id)}
+                    onClick={() => toggleFavoriteGroup(g.id)}
+                  >
+                    <Star />
+                  </button>
+                </div>
+              ))}
+              {groups.length > limit && (
+                <button className="primary" onClick={() => setLimit(limit + 40)}>
+                  Показать ещё
+                </button>
+              )}
+            </>
+          )}
+          {panel === 'sync' && (
+            <>
+              {toastMessage && <p role="status">{toastMessage}</p>}
+              <h3>{activeGroup.code}</h3>
+              <p>
+                {scheduleMeta?.sourceKind === 'user_imported_html'
+                  ? 'Импортировано вручную'
+                  : 'Последняя сверка с ТОГУ'}
+              </p>
+              <strong>{syncTime}</strong>
+              {syncStatus.isStale && <p>Показана сохранённая копия</p>}
+              {scheduleError && <p>{scheduleError}</p>}
+              <button
+                className="primary"
+                disabled={isLoadingSchedule}
+                onClick={() => loadGroupSchedule(activeGroup.id, true)}
+              >
+                {isLoadingSchedule ? 'Обновляем…' : 'Обновить расписание'}
+              </button>
+              <a
+                className="row"
+                href={'https://togudv.ru/rasp/groups/' + activeGroup.id + '/'}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Сайт ТОГУ
+                <ArrowUpRight />
+              </a>
+              <button className="row" onClick={() => fileInputRef.current?.click()}>
+                Импорт HTML
+                <Upload />
+              </button>
+              <details>
+                <summary>История изменений</summary>
+                {syncStatus.recentChanges.length === 0 && <p>Нет изменений</p>}
+                {syncStatus.recentChanges.map((c) => (
+                  <p key={c.id}>
+                    {formatDateTimeRu(c.detectedAtIso)} · {c.description}
+                  </p>
+                ))}
+              </details>
+              <details>
+                <summary>Журнал проверок</summary>
+                <p>Последняя попытка · {syncStatus.lastCheckedKhabarovsk || '—'}</p>
+                {syncStatus.errorLogs.map((e) => (
+                  <p key={e.id}>
+                    {e.timestampKhabarovsk} · {e.userFriendlyHint}
+                  </p>
+                ))}
+              </details>
+            </>
+          )}
+          {inspectedLesson && (
+            <>
+              <h3>
+                {inspectedLesson.startTime} — {inspectedLesson.endTime} ·{' '}
+                {LESSON_TYPE_META[inspectedLesson.type].label}
+              </h3>
+              <h2>{inspectedLesson.subject}</h2>
+              <p>
+                {inspectedLesson.room} · {inspectedLesson.building}
+              </p>
+              <p>
+                {inspectedLesson.teacher} {inspectedLesson.teacherTitle}
+              </p>
+              <p>
+                {inspectedLesson.dateRange}{' '}
+                {inspectedLesson.weekParity !== 'both' && parityLabel(inspectedLesson.weekParity)}
+              </p>
+              <h3>Моя заметка</h3>
               <textarea
-                rows={2}
+                placeholder="Добавить заметку"
                 value={noteDraft}
                 onChange={(e) => setNoteDraft(e.target.value)}
-                placeholder="Например: Принести отчёт по практике, подготовить чертежи..."
-                className={`w-full p-3 rounded-xl border text-xs sm:text-sm focus:outline-none focus:ring-2 ${accentClasses.ring} ${bgSubtle}`}
               />
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2">
+              <label className="row">
+                Моя отметка
+                <select
+                  value={overrideStatusDraft}
+                  onChange={(e) => setOverrideStatusDraft(e.target.value as LessonOverrideStatus)}
+                >
+                  <option value="normal">По расписанию</option>
+                  <option value="cancelled">Отмена</option>
+                  <option value="rescheduled">Перенос</option>
+                </select>
+              </label>
+              {overrideStatusDraft === 'rescheduled' && (
+                <>
+                  <label className="row">
+                    Дата
+                    <input
+                      type="date"
+                      value={overrideNewDateDraft}
+                      onChange={(e) => setOverrideNewDateDraft(e.target.value)}
+                    />
+                  </label>
+                  <label className="row">
+                    Пара
+                    <select
+                      value={overrideNewPairDraft}
+                      onChange={(e) => setOverrideNewPairDraft(Number(e.target.value))}
+                    >
+                      {TOGU_BELL_SCHEDULE.map((s) => (
+                        <option key={s.pairNumber} value={s.pairNumber}>
+                          {s.pairNumber} · {s.start}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="row">
+                    Аудитория
+                    <input
+                      value={overrideNewRoomDraft}
+                      onChange={(e) => setOverrideNewRoomDraft(e.target.value)}
+                    />
+                  </label>
+                </>
+              )}
+              {overrideStatusDraft !== 'normal' && (
+                <textarea
+                  placeholder="Причина"
+                  value={overrideReasonDraft}
+                  onChange={(e) => setOverrideReasonDraft(e.target.value)}
+                />
+              )}
               <button
-                type="button"
-                onClick={() => setInspectedLesson(null)}
-                className={`px-4 py-2 rounded-xl text-xs font-medium border ${bgSubtle}`}
-              >
-                Закрыть
-              </button>
-              <button
-                type="button"
+                className="primary"
                 onClick={() => {
                   saveLessonNoteAndOverride(inspectedLesson);
-                  setInspectedLesson(null);
+                  close();
                 }}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold ${accentClasses.btn}`}
               >
-                Сохранить заметку
+                Сохранить
               </button>
-            </div>
-          </div>
+            </>
+          )}
         </div>
-      )}
-
-            {/* =====================================================================
-          МОДАЛЬНОЕ ОКНО: АВТОМАТИЧЕСКАЯ СИНХРОНИЗАЦИЯ, ЖУРНАЛ И СЦЕНАРИИ (Этап 7)
-          ===================================================================== */}
-      {isSyncModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in">
-          <div className={`w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden ${bgSurface}`}>
-            <div className="p-4 sm:p-5 border-b flex items-center justify-between border-slate-700/60">
-              <div className="flex items-center gap-2.5">
-                <div className={`p-2 rounded-xl ${accentClasses.soft}`}>
-                  <History className={`w-5 h-5 ${accentClasses.text}`} />
-                </div>
-                <div>
-                  <h3 className="font-bold text-base sm:text-lg">Синхронизация с порталом ТОГУ</h3>
-                  <p className={`text-xs ${textMuted}`}>
-                    Безопасный опрос togudv.ru • Кеширование TTL • Обнаружение изменений
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsSyncModalOpen(false)}
-                className={`p-1.5 rounded-lg border hover:bg-white/10 ${bgSubtle}`}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Вкладки модального окна */}
-            <div className="flex border-b border-slate-700/60 px-4 bg-slate-900/40 text-xs font-semibold overflow-x-auto">
-              <button
-                type="button"
-                onClick={() => setSyncModalTab('status')}
-                className={`py-2.5 px-3 border-b-2 transition-colors whitespace-nowrap ${
-                  syncModalTab === 'status'
-                    ? `${accentClasses.text}`
-                    : 'border-transparent opacity-70 hover:opacity-100'
-                }`}
-              >
-                Статус и политика
-              </button>
-              <button
-                type="button"
-                onClick={() => setSyncModalTab('changes')}
-                className={`py-2.5 px-3 border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 ${
-                  syncModalTab === 'changes'
-                    ? `${accentClasses.text}`
-                    : 'border-transparent opacity-70 hover:opacity-100'
-                }`}
-              >
-                <span>История изменений</span>
-                {syncStatus.recentChanges.length > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-blue-500/20 text-blue-300 text-[10px]">
-                    {syncStatus.recentChanges.length}
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSyncModalTab('errors')}
-                className={`py-2.5 px-3 border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 ${
-                  syncModalTab === 'errors'
-                    ? `${accentClasses.text}`
-                    : 'border-transparent opacity-70 hover:opacity-100'
-                }`}
-              >
-                <span>Журнал ошибок</span>
-                {syncStatus.errorLogs.length > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-rose-500/20 text-rose-300 text-[10px]">
-                    {syncStatus.errorLogs.length}
-                  </span>
-                )}
-              </button>
-            </div>
-
-            {/* Содержимое вкладок */}
-            <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm flex-1">
-              {syncModalTab === 'status' && (
-                <div className="space-y-4">
-                  <div className={`p-4 rounded-xl border space-y-2.5 ${bgSubtle}`}>
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-xs uppercase tracking-wider opacity-75">
-                        Текущий статус источника
-                      </span>
-                      {syncStatus.isStale ? (
-                        <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                          ⚠️ Офлайн (Сохранённая копия)
-                        </span>
-                      ) : (
-                        <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                          {syncStatus.lastSuccessfulSyncKhabarovsk ? 'Сверено ' + syncStatus.lastSuccessfulSyncKhabarovsk : 'Нет подтверждения'}
-                        </span>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
-                      <div>
-                        <span className={textMuted}>Группа: </span>
-                        <strong>{activeGroup.code} (ID {activeGroup.id})</strong>
-                      </div>
-                      <div>
-                        <span className={textMuted}>Хеш расписания: </span>
-                        <code className="font-mono text-[11px] opacity-80">
-                          {scheduleMeta?.contentHash || '—'}
-                        </code>
-                      </div>
-                      <div>
-                        <span className={textMuted}>Посл. синхронизация: </span>
-                        <strong>
-                          {scheduleMeta?.lastSyncedAtIso
-                            ? formatDateTimeRu(scheduleMeta.lastSyncedAtIso)
-                            : 'Не проводилась'}
-                        </strong>
-                      </div>
-                      <div>
-                        <span className={textMuted}>Посл. попытка: </span>
-                        <strong>
-                          {syncStatus.lastCheckedKhabarovsk || '—'}
-                        </strong>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Безопасная политика опроса */}
-                  <div className={`p-4 rounded-xl border space-y-2 ${bgSubtle}`}>
-                    <h4 className="font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 text-cyan-400">
-                      <Database className="w-3.5 h-3.5" />
-                      <span>Параметры допустимого графика опроса ТОГУ</span>
-                    </h4>
-                    <ul className="space-y-1.5 text-xs opacity-90 list-disc list-inside">
-                      <li>
-                        <strong>Дневной интервал (TTL):</strong> 30 минут — при открытии приложения сетевой запрос отправляется только если прошло &gt; 30 минут.
-                      </li>
-                      <li>
-                        <strong>Ночной интервал (TTL):</strong> 4 часа (с 23:00 до 06:00 по Хабаровску) во избежание бессмысленной нагрузки.
-                      </li>
-                      <li>
-                        <strong>Защита от флуда (Rate Limit):</strong> не чаще 1 запроса в 10 секунд при ручном обновлении.
-                      </li>
-                      <li>
-                        <strong>Фоновые проверки Android:</strong> примерно раз в час с учётом ограничений сети и батареи.
-                      </li>
-                    </ul>
-                  </div>
-
-                  {/* Честный дисклеймер */}
-                  <div className="p-3.5 rounded-xl border border-blue-500/30 bg-blue-500/10 text-blue-200 text-xs space-y-1">
-                    <div className="font-bold flex items-center gap-1.5">
-                      <Info className="w-4 h-4 text-blue-400 shrink-0" />
-                      <span>Честное информирование об ограничениях источника</span>
-                    </div>
-                    <p className="opacity-90 leading-relaxed">
-                      Android проверяет страницу выбранной группы при наличии сети. Система может откладывать фоновые проверки для экономии заряда. Сверяйте дату последней успешной загрузки.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {syncModalTab === 'changes' && (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className={textMuted}>
-                      Зафиксированные изменения расписания для группы {activeGroup.code}:
-                    </span>
-                    <span className="font-semibold">{syncStatus.recentChanges.length} записей</span>
-                  </div>
-
-                  {syncStatus.recentChanges.length === 0 ? (
-                    <div className={`p-6 text-center rounded-xl border ${bgSubtle} opacity-75`}>
-                      Изменений в расписании не зафиксировано. Все занятия соответствуют утверждённому плану.
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {syncStatus.recentChanges.map((chg) => (
-                        <div
-                          key={chg.id}
-                          className={`p-3 rounded-xl border text-xs space-y-1 ${
-                            chg.severity === 'alert'
-                              ? 'border-rose-500/40 bg-rose-500/10'
-                              : chg.severity === 'warning'
-                              ? 'border-amber-500/40 bg-amber-500/10'
-                              : `${bgSubtle}`
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                                chg.changeType === 'cancelled_lesson'
-                                  ? 'bg-rose-500 text-white'
-                                  : chg.changeType === 'rescheduled_room' || chg.changeType === 'rescheduled_time'
-                                  ? 'bg-amber-500 text-slate-950'
-                                  : 'bg-blue-500 text-white'
-                              }`}
-                            >
-                              {chg.changeType === 'cancelled_lesson'
-                                ? 'Отмена пары'
-                                : chg.changeType === 'new_lesson'
-                                ? 'Новое занятие'
-                                : chg.changeType === 'rescheduled_room'
-                                ? 'Перенос аудитории'
-                                : chg.changeType === 'rescheduled_teacher'
-                                ? 'Смена преподавателя'
-                                : 'Изменение'}
-                            </span>
-                            <span className="text-[10px] opacity-60">
-                              {formatDateTimeRu(chg.detectedAtIso)}
-                            </span>
-                          </div>
-                          <p className="font-medium text-slate-100">{chg.description}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {syncModalTab === 'errors' && (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className={textMuted}>Журнал сбоев синхронизации и сетевых тайм-аутов:</span>
-                    {syncStatus.errorLogs.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          defaultToguSyncEngine.clearErrorLogs(activeGroup.id);
-                          setSyncStatus((prev) => ({ ...prev, errorLogs: [] }));
-                          showToast('Журнал ошибок очищен');
-                        }}
-                        className="text-xs text-rose-400 hover:underline font-medium"
-                      >
-                        Очистить журнал
-                      </button>
-                    )}
-                  </div>
-
-                  {syncStatus.errorLogs.length === 0 ? (
-                    <div className={`p-6 text-center rounded-xl border ${bgSubtle} opacity-75`}>
-                      Ошибок синхронизации не зафиксировано.
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {syncStatus.errorLogs.map((err) => (
-                        <div key={err.id} className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs space-y-1">
-                          <div className="flex items-center justify-between">
-                            <span className="font-bold text-rose-300 flex items-center gap-1">
-                              <ShieldAlert className="w-3.5 h-3.5" />
-                              <span>{err.errorKind} {err.httpStatus ? `(Код ${err.httpStatus})` : ''}</span>
-                            </span>
-                            <span className="text-[10px] opacity-60 font-mono">
-                              {err.timestampKhabarovsk || formatDateTimeRu(err.timestampIso)}
-                            </span>
-                          </div>
-                          <p className="text-slate-200 font-medium">{err.message}</p>
-                          <p className="text-[11px] text-amber-200/90 pt-0.5">
-                            💡 Подсказка: {err.userFriendlyHint}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-
-            </div>
-
-            <div className="p-4 border-t border-slate-700/60 flex items-center justify-between">
-              <span className={`text-[11px] ${textMuted}`}>
-                ТОГУ • Расписание занятий • Автоматическая синхронизация v4.0
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsSyncModalOpen(false)}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold border ${bgSubtle}`}
-              >
-                Закрыть
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {toastMessage && (
-        <div className="fixed bottom-16 md:bottom-6 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 text-slate-100 border border-slate-700 shadow-xl text-xs sm:text-sm font-medium">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      </dialog>
     </div>
+  );
+}
+
+function endOf(l: LessonItem) {
+  return l.overrideNewStartTime
+    ? TOGU_BELL_SCHEDULE.find((s) => s.start === l.overrideNewStartTime)?.end || l.endTime
+    : l.endTime;
+}
+
+export function lessonPhase(l: LessonItem, iso: string, today: string, minutes: number) {
+  if (iso < today || (iso === today && minutes >= toMinutes(endOf(l)))) return 'past';
+  if (
+    iso === today &&
+    minutes >= toMinutes(l.overrideNewStartTime || l.startTime) &&
+    l.overrideStatus !== 'cancelled' &&
+    (!l.overrideNewDate || l.overrideNewDate === iso)
+  )
+    return 'now';
+  return 'next';
+}
+
+function Toggle({
+  title,
+  icon,
+  value,
+  change,
+}: {
+  title: string;
+  icon?: React.ReactNode;
+  value: boolean;
+  change: (v: boolean) => void;
+}) {
+  return (
+    <button className="row" role="switch" aria-checked={value} onClick={() => change(!value)}>
+      {icon}
+      {title}
+      <i />
+    </button>
   );
 }

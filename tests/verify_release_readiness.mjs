@@ -232,19 +232,15 @@ async function runReleaseReadinessSuite() {
 
   // Проверка строгой привязки статуса «Идёт сейчас» к сегодняшней дате и дню недели:
   // На будущей дате (например, завтра) или на другом дне недели ни одна пара не должна помечаться как идущая прямо сейчас
-  const appSource = fs.readFileSync(path.join(PROJECT_ROOT, 'src/App.tsx'), 'utf-8');
-  assert.ok(
-    appSource.includes("const [demoTimePreset, setDemoTimePreset] = useState<'live' | 'pair2' | 'break' | 'morning'>('live')"),
-    'По умолчанию должен быть включён режим реального времени (live)'
-  );
-  assert.ok(
-    appSource.includes('isSelectedDateFuture') && appSource.includes("state: 'planned' as const"),
-    'Для будущих дат должен возвращаться статус planned без ложной индикации идущей пары'
-  );
-  assert.ok(
-    appSource.includes('isCurrentWeekParity && lesson.dayOfWeek === realTodayDow'),
-    'На вкладке недели индикатор текущей пары должен срабатывать только для сегодняшнего дня недели'
-  );
+  const period = {startTime:'08:30', endTime:'10:00'};
+  const phase = (date, minute, fields = {}) =>
+    parserMod.lessonPhase({...period,...fields}, date, '2026-10-19', minute);
+  assert.equal(phase('2026-10-20', 540),'next');
+  assert.equal(phase('2026-10-18', 540),'past');
+  assert.equal(phase('2026-10-19', 510),'now');
+  assert.equal(phase('2026-10-19', 600),'past');
+  assert.notEqual(phase('2026-10-19', 540, {overrideStatus:'cancelled'}),'now');
+  assert.notEqual(phase('2026-10-19', 540, {overrideNewDate:'2026-10-20'}),'now');
   console.log('  ✔ Расчёт времени пар и уведомлений жёстко привязан к Asia/Vladivostok (UTC+10).\n');
   passedBlocks++;
 
@@ -426,11 +422,22 @@ async function runReleaseReadinessSuite() {
   // --------------------------------------------------------------------------
   console.log('▶ [10/11] Проверка адаптивной вёрстки и тем оформления в App.tsx...');
   const appTsx = fs.readFileSync(path.join(PROJECT_ROOT, 'src/App.tsx'), 'utf-8');
-  assert.ok(appTsx.includes('md:hidden fixed bottom-0'), 'Должна присутствовать нижняя навигационная панель для смартфонов');
-  assert.ok(appTsx.includes('hidden md:flex'), 'Должна присутствовать боковая панель для планшетов и ПК');
-  assert.ok(appTsx.includes("theme === 'oled'") && appTsx.includes("theme === 'light'"), 'Должны поддерживаться темы Dark, OLED и Light');
-  assert.ok(appTsx.includes('compactCards'), 'Должен поддерживаться компактный режим карточек для небольших экранов');
-  console.log('  ✔ Адаптивная вёрстка (Mobile / Tablet / Desktop) и темы оформления подтверждены.\n');
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  for (const theme of ['dark','oled','light']) {
+    storageMod.saveUserPreferences({...reloadedPrefs, theme, compactCards:true});
+    const markup = renderToStaticMarkup(createElement(parserMod.default));
+    assert.ok(markup.includes('shell ' + theme + ' compact'));
+    const navs = [...markup.matchAll(/<nav[^>]*>(.*?)<\/nav>/gs)];
+    assert.equal(navs.length, 2);
+    for (const [,nav] of navs) {
+      assert.equal(nav.match(/<button/g).length,4);
+      for(const label of ['Сегодня','Неделя','Календарь','Настройки']) assert.ok(nav.includes(label));
+    }
+    assert.ok(markup.includes('Выбрать группу'));
+    assert.doesNotMatch(markup,/Демо|Сейчас в ХБР|Проверено у ТОГУ|Журнал и тесты/i);
+  }
+  console.log('  ✔ Проверены четыре пункта навигации и вывод трёх тем.\n');
   passedBlocks++;
 
   // --------------------------------------------------------------------------
