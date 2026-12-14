@@ -1,7 +1,7 @@
 // ============================================================================
 // КОМПЛЕКСНОЕ АВТОМАТИЧЕСКОЕ ТЕСТИРОВАНИЕ ГОТОВНОСТИ К РЕЛИЗУ (STAGE 8)
 // Проверяет все 11 критических требований перед публикацией приложения ТОГУ:
-// 1. Поиск групп и выбор основной группы (на реальном каталоге 753 групп ТОГУ)
+// 1. Поиск групп и выбор основной группы (на тестовом каталоге 6 групп ТОГУ)
 // 2. Корректность расписания на разных датах (учебные недели, диапазоны дат, выходные)
 // 3. Числитель, знаменатель и фильтрация по подгруппам (all, 1, 2)
 // 4. Часовой пояс Хабаровска (Asia/Vladivostok, UTC+10) независимо от пояса системы
@@ -9,7 +9,7 @@
 // 6. Работа без интернета (Offline fallback) и показ последних сохранённых данных
 // 7. Разрешения на уведомления (вкл/выкл, упреждение 5/10/15/30 мин)
 // 8. Отсутствие повторных (дублирующихся) уведомлений при повторных синхронизациях
-// 9. Системные функции на реальных Android-устройствах (Manifest, MainActivity, LockScreen)
+// 9. Статическая проверка исходников Android (Manifest, MainActivity, LockScreen)
 // 10. Адаптивность интерфейса (Mobile / Tablet / Desktop, темы Dark / OLED / Light)
 // 11. Ошибки и безопасность серверной части (валидация, защита от SSRF/XSS, заголовки, секреты)
 // ============================================================================
@@ -27,14 +27,7 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
-const INTERMEDIATE_DIR = path.resolve(PROJECT_ROOT, '..');
-
-// Подключаем скомпилированные модули парсера, хранилища и уведомлений
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-const parserMod = require(path.join(INTERMEDIATE_DIR, 'toguParser.cjs'));
-const storageMod = require(path.join(INTERMEDIATE_DIR, 'toguStorageEngine.cjs'));
-const notifMod = require(path.join(INTERMEDIATE_DIR, 'notificationEngine.cjs'));
+import { app as parserMod, app as storageMod, app as notifMod, fixture, catalog } from './support.mjs';
 
 // Инициализируем in-memory localStorage
 const mockStorage = new Map();
@@ -44,7 +37,7 @@ global.localStorage = {
   removeItem: (k) => mockStorage.delete(k),
   clear: () => mockStorage.clear(),
 };
-global.navigator = { onLine: true };
+Object.defineProperty(global, 'navigator', {value: {onLine: true}, configurable:true, writable:true});
 
 // Вспомогательная функция расчёта учебной недели от 1 сентября
 function getMondayOfWeek(date) {
@@ -115,14 +108,13 @@ async function runReleaseReadinessSuite() {
   let passedBlocks = 0;
 
   // --------------------------------------------------------------------------
-  // БЛОК 1: Поиск групп и выбор основной группы (на реальном каталоге 753 групп ТОГУ)
+  // БЛОК 1: Поиск групп и выбор основной группы (на тестовом каталоге 6 групп ТОГУ)
   // --------------------------------------------------------------------------
   console.log('▶ [1/11] Проверка поиска групп и выбора основной группы...');
-  const groupsHtmlPath = path.join(INTERMEDIATE_DIR, 'real_groups_content.min.html');
-  const groupsHtml = fs.readFileSync(groupsHtmlPath, 'utf-8');
+  const groupsHtml = catalog;
   const parsedGroups = parserMod.parseOfficialGroupsHtml(groupsHtml);
 
-  assert.equal(parsedGroups.length, 753, 'Должно быть извлечено ровно 753 учебные группы ТОГУ');
+  assert.equal(parsedGroups.length, 6, 'Должно быть извлечено ровно 6 тестовых групп');
 
   // Поиск группы СУЗ(с) - 51 по коду
   const searchSuz = parsedGroups.filter((g) => g.code.toLowerCase().includes('суз(с) - 51'));
@@ -142,16 +134,16 @@ async function runReleaseReadinessSuite() {
   const reloadedPrefs = storageMod.loadUserPreferences();
   assert.equal(reloadedPrefs.primaryGroupId, '68805', 'Основная группа должна сохраняться между сессиями');
   assert.deepEqual(reloadedPrefs.favoriteGroupIds, ['68805', '66919'], 'Избранные группы должны сохраняться');
-  console.log('  ✔ Каталог 753 групп, поиск по коду/институту/курсу и выбор основной группы работают корректно.\n');
+  console.log('  ✔ Тестовый каталог, поиск по коду/институту/курсу и выбор основной группы работают корректно.\n');
   passedBlocks++;
 
   // --------------------------------------------------------------------------
   // БЛОК 2: Корректность расписания на разных датах
   // --------------------------------------------------------------------------
   console.log('▶ [2/11] Проверка расчёта расписания на разных датах и границах семестра...');
-  const real68805Html = fs.readFileSync(path.join(INTERMEDIATE_DIR, 'real_68805.min.html'), 'utf-8');
-  const parsed68805 = parserMod.parseOfficialScheduleHtml(real68805Html, '68805', 'official_snapshot');
-  assert.ok(parsed68805.lessons.length >= 15, 'Из реального HTML группы 68805 должны извлекаться все пары');
+  const sampleHtml = fixture();
+  const parsed68805 = parserMod.parseOfficialScheduleHtml(sampleHtml, '68805', 'official_snapshot');
+  assert.ok(parsed68805.lessons.length === 25, 'Из тестового HTML группы 68805 должны извлекаться все пары');
 
   let db = storageMod.createEmptySharedDatabase();
   const syncRes = storageMod.syncGroupScheduleToDatabase(db, parsed68805);
@@ -318,7 +310,7 @@ async function runReleaseReadinessSuite() {
   const restoredOfflineDb = storageMod.loadSharedScheduleDatabase();
   const offlineGroupData = storageMod.selectGroupScheduleFromDb(restoredOfflineDb, '68805');
   assert.equal(offlineGroupData.lessons.length, savedBeforeOffline.lessons.length, 'В офлайн-режиме все занятия доступны без потерь');
-  global.navigator = { onLine: true };
+  Object.defineProperty(global, 'navigator', {value: {onLine: true}, configurable:true, writable:true});
   console.log('  ✔ Офлайн-режим гарантирует сохранение и показ последней успешной версии расписания.\n');
   passedBlocks++;
 
@@ -470,7 +462,7 @@ async function runReleaseReadinessSuite() {
   passedBlocks++;
 
   console.log('================================================================================');
-  console.log(` ИТОГ: ВСЕ ${passedBlocks}/11 КРИТИЧЕСКИХ ПРОВЕРОК ПРОЙДЕНЫ УСПЕШНО (100% PASS)`);
+  console.log(` ИТОГ: ВСЕ ${passedBlocks}/11 локальных проверок завершены. APK и сайт не проверялись.`);
   console.log('================================================================================\n');
 }
 

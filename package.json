@@ -9,16 +9,21 @@
     "build": "vite build",
     "preview": "vite preview",
     "server": "node server/toguServer.mjs",
-    "test": "node tests/verify_togu_parser.mjs && node tests/verify_sync_engine.mjs && node tests/verify_release_readiness.mjs",
+    "test": "npm run test:parser && npm run test:sync && npm run test:release",
     "test:parser": "node tests/verify_togu_parser.mjs",
-    "test:sync": "node tests/verify_sync_engine.mjs",
+    "test:sync": "node tests/verify_direct_sync.mjs && node tests/verify_sync_engine.mjs",
     "test:release": "node tests/verify_release_readiness.mjs",
-    "android:sync": "npx vite build && npx cap sync android"
+    "android:sync": "npm run build && node scripts/prepare-android.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/cli": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/local-notifications": "^8.3.1",
     "lucide-react": "^0.454.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "togu-direct": "file:./native"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",

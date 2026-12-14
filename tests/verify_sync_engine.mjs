@@ -18,7 +18,7 @@ global.localStorage = {
   removeItem: (k) => mockStorage.delete(k),
   clear: () => mockStorage.clear(),
 };
-global.navigator = { onLine: true };
+Object.defineProperty(global, 'navigator', {value: {onLine: true}, configurable:true, writable:true});
 
 function buildNaturalSlotKey(groupId, dayOfWeek, pairNumber, weekParity, subgroup, subjectId) {
   return `${groupId}__d${dayOfWeek}__p${pairNumber}__w${weekParity}__sg${subgroup}__${subjectId}`;

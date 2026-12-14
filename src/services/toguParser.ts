@@ -197,7 +197,7 @@ export function inferGroupMetadata(
 // Хэширование нормализованного расписания для обнаружения изменений (FNV-1a 32-bit hex)
 export function computeScheduleHash(lessons: ParsedLessonSlot[], calEvents: ParsedCalendarEvent[]): string {
   const payload = JSON.stringify({
-    l: lessons.map((x) => [x.dayOfWeek, x.pairNumber, x.weekParity, x.subgroup, x.subject, x.type, x.room, x.teacher]),
+    l: lessons.map((x) => [x.dayOfWeek, x.pairNumber, x.weekParity, x.subgroup, x.subject, x.type, x.room, x.teacher, x.startTime, x.endTime, x.dateRange, x.isOnline]),
     c: calEvents.map((c) => [c.dateTitle, c.timeRange, c.eventTypeShort, c.subject, c.room, c.teacher]),
   });
   let hash = 0x811c9dc5;
@@ -331,16 +331,17 @@ export function parseOfficialScheduleHtml(
 
   // 3. Семестр из <p class="semester">
   const semMatch = html.match(/<p[^>]*class=["'][^"']*semester[^"']*["'][^>]*>([\s\S]*?)<\/p>/i);
-  const semester = semMatch ? stripTags(semMatch[1]) : '2026 - 2027 учебный год, осенний семестр';
+  const semester = semMatch ? stripTags(semMatch[1]) : '';
 
   // 4. Текущая дата и неделя сервера из .block_weektype
-  let serverDateText = '18 октября, воскресенье';
+  let serverDateText = '';
   let serverWeekParity: OfficialWeekParity = 'odd';
-  let serverWeekLabel = 'неделя по числителю';
+  let serverWeekLabel = '';
 
   const blockWtMatch = html.match(/<div[^>]*class=["'][^"']*block_weektype[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
   if (blockWtMatch) {
     const wtHtml = blockWtMatch[1];
+    if (/weektype-1|числител/i.test(wtHtml)) serverWeekLabel = 'неделя по числителю';
     if (wtHtml.includes('weektype-2') || wtHtml.toLowerCase().includes('знаменател')) {
       serverWeekParity = 'even';
       serverWeekLabel = 'неделя по знаменателю';
@@ -371,7 +372,8 @@ export function parseOfficialScheduleHtml(
     const h3End = segment.indexOf('</h3>');
     if (h3End < 0) continue;
     const dayTitle = stripTags(segment.slice(0, h3End));
-    const dayOfWeek = WEEKDAY_MAP[dayTitle.toLowerCase()] || 1;
+    const dayOfWeek = WEEKDAY_MAP[dayTitle.toLowerCase()];
+    if (!dayOfWeek) throw new Error('Неизвестный день недели');
 
     const tableMatch = segment.slice(h3End).match(/<table[^>]*class=["'][^"']*rasp[^"']*["'][^>]*>([\s\S]*?)<\/table>/i);
     if (!tableMatch) continue;

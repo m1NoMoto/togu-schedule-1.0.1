@@ -43,602 +43,14 @@ import {
   Smartphone
 } from 'lucide-react';
 
-
-// ============================================================================
-// ЧАСТЬ 1: ОТДЕЛЬНЫЙ МОДУЛЬ ВЗАИМОДЕЙСТВИЯ С ОФИЦИАЛЬНЫМ ИСТОЧНИКОМ ТОГУ
-// (https://togudv.ru/rasp/groups/ и https://togudv.ru/rasp/groups/<groupId>/)
-// ============================================================================
-
-// ============================================================================
-// МОДУЛЬ ВЗАИМОДЕЙСТВИЯ С ОФИЦИАЛЬНЫМ ИСТОЧНИКОМ РАСПИСАНИЯ ТОГУ
-// Источник: https://togudv.ru/rasp/groups/ и https://togudv.ru/rasp/groups/<id>/
-// ============================================================================
-
-export type OfficialLessonType = 'lecture' | 'practice' | 'lab' | 'seminar' | 'project';
-export type OfficialWeekParity = 'odd' | 'even';
-
-export interface ParsedCalendarEvent {
-  id: string;
-  dateTitle: string;
-  timeRange: string;
-  eventTypeShort: string;
-  subject: string;
-  sessionCategory: string;
-  isOnline: boolean;
-  room: string;
-  roomUrl: string;
-  teacher: string;
-  teacherTitle: string;
-  teacherUrl: string;
-  isPast: boolean;
-}
-
-export interface ParsedLessonSlot {
-  id: string;
-  pairNumber: number;
-  startTime: string;
-  endTime: string;
-  subject: string;
-  type: OfficialLessonType;
-  eventTypeShort: string;
-  eventTypeFull: string;
-  room: string;
-  roomUrl: string;
-  building: string;
-  teacher: string;
-  teacherTitle: string;
-  teacherUrl: string;
-  subgroup: 'all' | '1' | '2';
-  weekParity: 'both' | OfficialWeekParity;
-  dayOfWeek: number;
-  dateRange: string;
-  isOnline: boolean;
-}
-
-export interface ParsedGroupCatalogItem {
-  id: string;
-  code: string;
-  name: string;
-  specializationCode: string;
-  instituteShort: string;
-  instituteFull: string;
-  course: number;
-  degree: 'Бакалавриат' | 'Специалитет' | 'Магистратура' | 'Аспирантура';
-  form: 'Очная' | 'Заочная' | 'Очно-заочная';
-}
-
-export interface ParsedScheduleDocument {
-  groupId: string;
-  groupCode: string;
-  semester: string;
-  serverDateText: string;
-  serverWeekParity: OfficialWeekParity;
-  serverWeekLabel: string;
-  examsUrl: string;
-  lessons: ParsedLessonSlot[];
-  calendarEvents: ParsedCalendarEvent[];
-  fetchedAtIso: string;
-  sourceKind: 'official_live' | 'official_snapshot' | 'user_imported_html' | 'cached_official' | 'test_html_fixture' | 'demo_fallback';
-  sourceUrl: string;
-  contentHash: string;
-}
-
-export interface ScheduleDiffItem {
-  key: string;
-  changeType: 'added' | 'removed' | 'modified';
-  description: string;
-}
-
-const PAIR_END_TIMES: Record<number, { start: string; end: string }> = {
-  1: { start: '08:30', end: '10:00' },
-  2: { start: '10:10', end: '11:40' },
-  3: { start: '11:50', end: '13:20' },
-  4: { start: '13:50', end: '15:20' },
-  5: { start: '15:30', end: '17:00' },
-  6: { start: '17:10', end: '18:40' },
-  7: { start: '18:50', end: '20:20' },
-  8: { start: '20:30', end: '22:00' },
-};
-
-const WEEKDAY_MAP: Record<string, number> = {
-  'понедельник': 1,
-  'вторник': 2,
-  'среда': 3,
-  'четверг': 4,
-  'пятница': 5,
-  'суббота': 6,
-  'воскресенье': 7,
-};
-
-function decodeHtmlEntities(str: string): string {
-  return str
-    .replace(/&ndash;/g, '–')
-    .replace(/&mdash;/g, '—')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)));
-}
-
-function stripTags(html: string): string {
-  return decodeHtmlEntities(html.replace(/<[^>]+>/g, ' '))
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-export function resolveBuildingByRoom(room: string, isOnline: boolean): string {
-  if (isOnline || room.toUpperCase().includes('ДИСТАН')) {
-    return 'ЭИОС ТОГУ (Дистанционный формат)';
-  }
-  const r = room.toLowerCase();
-  if (r.endsWith('ца')) return 'Центрально-административный корпус, Тихоокеанская, 136';
-  if (r.endsWith('ц')) return 'Главный корпус (Центр), Тихоокеанская, 136';
-  if (r.endsWith('л')) return 'Главный корпус (Левое крыло), Тихоокеанская, 136';
-  if (r.endsWith('п')) return 'Главный корпус (Правое крыло), Тихоокеанская, 136';
-  if (r.endsWith('с')) return 'Главный корпус (Северное крыло), Тихоокеанская, 136';
-  if (r.includes('корп. 6') || r.includes('к.6')) return 'Педагогический институт (корп. 6), ул. Карла Маркса, 68';
-  return 'Учебный корпус ТОГУ, Тихоокеанская, 136';
-}
-
-export function mapEventType(shortCode: string, fullTitle: string): OfficialLessonType {
-  const s = shortCode.toLowerCase();
-  const t = fullTitle.toLowerCase();
-  if (s === 'лк' || t.includes('лекц')) return 'lecture';
-  if (s === 'лб' || s === 'лаб' || t.includes('лаборатор')) return 'lab';
-  if (s === 'пр' || t.includes('практич')) return 'practice';
-  if (s.includes('зач') || s.includes('экз') || t.includes('семинар')) return 'seminar';
-  return 'practice';
-}
-
-export function inferGroupMetadata(
-  id: string,
-  code: string,
-  instituteShort: string,
-  instituteFull: string,
-  course: number
-): ParsedGroupCatalogItem {
-  let degree: ParsedGroupCatalogItem['degree'] = 'Бакалавриат';
-  if (code.includes('(с)')) degree = 'Специалитет';
-  else if (code.includes('(м)')) degree = 'Магистратура';
-  else if (code.includes('(а)')) degree = 'Аспирантура';
-
-  let form: ParsedGroupCatalogItem['form'] = 'Очная';
-  if (code.includes('оз')) form = 'Очно-заочная';
-  else if (/\)[з]/.test(code)) form = 'Заочная';
-
-  const prefix = code.split('(')[0].trim();
-  const specDescriptions: Record<string, { name: string; specCode: string }> = {
-    'СУЗ': { name: 'Строительство уникальных зданий и сооружений', specCode: '08.05.01' },
-    'ПГС': { name: 'Промышленное и гражданское строительство', specCode: '08.03.01' },
-    'А': { name: 'Архитектура и архитектурное проектирование', specCode: '07.03.01' },
-    'ДАС': { name: 'Дизайн архитектурной среды', specCode: '07.03.03' },
-    'ПО': { name: 'Программное обеспечение и программная инженерия', specCode: '09.03.04' },
-    'ИС': { name: 'Информационные системы и технологии', specCode: '09.03.02' },
-    'КБ': { name: 'Компьютерная безопасность', specCode: '10.05.01' },
-    'ПИЭ': { name: 'Прикладная информатика в экономике', specCode: '09.03.03' },
-    'Ю': { name: 'Юриспруденция', specCode: '40.03.01' },
-    'ПОНБ': { name: 'Правовое обеспечение национальной безопасности', specCode: '40.05.01' },
-    'Ж': { name: 'Журналистика и медиакоммуникации', specCode: '42.03.02' },
-    'РСО': { name: 'Реклама и связи с общественностью', specCode: '42.03.01' },
-    'Лин': { name: 'Лингвистика и межкультурная коммуникация', specCode: '45.03.02' },
-    'ЭБ': { name: 'Экономическая безопасность', specCode: '38.05.01' },
-    'ГМУ': { name: 'Государственное и муниципальное управление', specCode: '38.03.04' },
-  };
-
-  const found = specDescriptions[prefix] || {
-    name: `Образовательная программа ${prefix} (${instituteShort})`,
-    specCode: degree === 'Специалитет' ? 'Специалитет ТОГУ' : degree === 'Магистратура' ? 'Магистратура ТОГУ' : 'Бакалавриат ТОГУ',
-  };
-
-  return {
-    id,
-    code,
-    name: found.name,
-    specializationCode: found.specCode,
-    instituteShort,
-    instituteFull,
-    course,
-    degree,
-    form,
-  };
-}
-
-// Хэширование нормализованного расписания для обнаружения изменений (FNV-1a 32-bit hex)
-export function computeScheduleHash(lessons: ParsedLessonSlot[], calEvents: ParsedCalendarEvent[]): string {
-  const payload = JSON.stringify({
-    l: lessons.map((x) => [x.dayOfWeek, x.pairNumber, x.weekParity, x.subgroup, x.subject, x.type, x.room, x.teacher]),
-    c: calEvents.map((c) => [c.dateTitle, c.timeRange, c.eventTypeShort, c.subject, c.room, c.teacher]),
-  });
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < payload.length; i++) {
-    hash ^= payload.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return (hash >>> 0).toString(16).padStart(8, '0');
-}
-
-// Сравнение старой и новой версий расписания группы
-export function diffSchedules(prevLessons: ParsedLessonSlot[], nextLessons: ParsedLessonSlot[]): ScheduleDiffItem[] {
-  const diffs: ScheduleDiffItem[] = [];
-  const makeKey = (l: ParsedLessonSlot) => `${l.dayOfWeek}-${l.pairNumber}-${l.weekParity}-${l.subgroup}`;
-
-  const prevMap = new Map<string, ParsedLessonSlot>();
-  for (const p of prevLessons) prevMap.set(makeKey(p), p);
-
-  const nextMap = new Map<string, ParsedLessonSlot>();
-  for (const n of nextLessons) nextMap.set(makeKey(n), n);
-
-  for (const [key, nextItem] of nextMap.entries()) {
-    const prevItem = prevMap.get(key);
-    if (!prevItem) {
-      diffs.push({
-        key,
-        changeType: 'added',
-        description: `Добавлена ${nextItem.pairNumber} пара: «${nextItem.subject}» (${nextItem.room || 'ДИСТАН.'})`,
-      });
-    } else if (
-      prevItem.room !== nextItem.room ||
-      prevItem.teacher !== nextItem.teacher ||
-      prevItem.subject !== nextItem.subject
-    ) {
-      const details: string[] = [];
-      if (prevItem.subject !== nextItem.subject) details.push(`предмет: «${prevItem.subject}» → «${nextItem.subject}»`);
-      if (prevItem.room !== nextItem.room) details.push(`ауд.: ${prevItem.room || '—'} → ${nextItem.room || '—'}`);
-      if (prevItem.teacher !== nextItem.teacher) details.push(`преп.: ${prevItem.teacher} → ${nextItem.teacher}`);
-      diffs.push({
-        key,
-        changeType: 'modified',
-        description: `Изменена ${nextItem.pairNumber} пара (${nextItem.subject}): ${details.join(', ')}`,
-      });
-    }
-  }
-
-  for (const [key, prevItem] of prevMap.entries()) {
-    if (!nextMap.has(key)) {
-      diffs.push({
-        key,
-        changeType: 'removed',
-        description: `Отменена/удалена ${prevItem.pairNumber} пара: «${prevItem.subject}»`,
-      });
-    }
-  }
-
-  return diffs;
-}
-
-// Парсер HTML страницы каталога групп https://togudv.ru/rasp/groups/
-export function parseOfficialGroupsHtml(html: string): ParsedGroupCatalogItem[] {
-  if (!html || (!html.includes('rasp-group-list') && !html.includes('inst_name'))) {
-    throw new Error('SCHEMA_CHANGED_ERROR: В HTML-документе каталога не найдена таблица .rasp-group-list');
-  }
-
-  const results: ParsedGroupCatalogItem[] = [];
-  const instBlocks = html.split(/<p[^>]*class=["'][^"']*inst_name[^"']*["'][^>]*>/i).slice(1);
-
-  for (const block of instBlocks) {
-    const pEndIdx = block.indexOf('</p>');
-    const instHeaderHtml = pEndIdx >= 0 ? block.slice(0, pEndIdx) : '';
-    const bMatch = instHeaderHtml.match(/<b>(.*?)<\/b>/i);
-    const instShort = bMatch ? stripTags(bMatch[1]) : 'ТОГУ';
-    const instFullClean = stripTags(instHeaderHtml.replace(/\(<b>.*?<\/b>\)/i, '')).trim() || instShort;
-
-    const tableMatch = block.match(/<table[^>]*class=["'][^"']*rasp-group-list[^"']*["'][^>]*>([\s\S]*?)<\/table>/i);
-    if (!tableMatch) continue;
-    const tableHtml = tableMatch[1];
-
-    // Извлекаем заголовки курсов <th>1 курс</th>
-    const thMatches = [...tableHtml.matchAll(/<th[^>]*>([\s\S]*?)<\/th>/gi)];
-    const courses = thMatches.map((m) => {
-      const numMatch = stripTags(m[1]).match(/\d+/);
-      return numMatch ? Number(numMatch[0]) : 1;
-    });
-
-    // Извлекаем ячейки <td> со списками групп по курсам
-    const tdMatches = [...tableHtml.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)];
-    tdMatches.forEach((tdMatch, colIdx) => {
-      const course = courses[colIdx] || colIdx + 1;
-      const tdHtml = tdMatch[1];
-      const linkMatches = [...tdHtml.matchAll(/<a[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)];
-      for (const lm of linkMatches) {
-        const rawHref = lm[1].replace(/^\/+|\/+$/g, '');
-        const idMatch = rawHref.match(/(\d+)$/);
-        const groupId = idMatch ? idMatch[1] : rawHref;
-        const code = stripTags(lm[2]);
-        if (groupId && code) {
-          results.push(inferGroupMetadata(groupId, code, instShort, instFullClean, course));
-        }
-      }
-    });
-  }
-
-  if (results.length === 0) {
-    throw new Error('SCHEMA_CHANGED_ERROR: Не удалось извлечь ни одной учебной группы из HTML');
-  }
-
-  return results;
-}
-
-// Парсер HTML страницы расписания конкретной группы https://togudv.ru/rasp/groups/<id>/
-export function parseOfficialScheduleHtml(
-  html: string,
-  fallbackGroupId = '68805',
-  sourceKind: ParsedScheduleDocument['sourceKind'] = 'official_snapshot'
-): ParsedScheduleDocument {
-  if (!html || (!html.includes('id="all_weeks"') && !html.includes("id='all_weeks'") && !html.includes('class="rasp"'))) {
-    throw new Error('SCHEMA_CHANGED_ERROR: HTML не соответствует структуре расписания ТОГУ (отсутствует #all_weeks / table.rasp)');
-  }
-
-  // 1. Название группы из <h1>Расписание занятий группы СУЗ(с) - 51</h1>
-  const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
-  const h1Text = h1Match ? stripTags(h1Match[1]) : '';
-  const groupCode = h1Text.replace(/^Расписание занятий группы\s*/i, '').trim() || `Группа #${fallbackGroupId}`;
-
-  // 2. ID группы из ссылки на экзамены /exams/68805/ или языковой ссылки
-  const examsMatch = html.match(/href=["'](\/exams\/(\d+)\/?)["']/i);
-  const examsUrl = examsMatch ? examsMatch[1] : `/exams/${fallbackGroupId}/`;
-  const groupId = examsMatch ? examsMatch[2] : fallbackGroupId;
-
-  // 3. Семестр из <p class="semester">
-  const semMatch = html.match(/<p[^>]*class=["'][^"']*semester[^"']*["'][^>]*>([\s\S]*?)<\/p>/i);
-  const semester = semMatch ? stripTags(semMatch[1]) : '2026 - 2027 учебный год, осенний семестр';
-
-  // 4. Текущая дата и неделя сервера из .block_weektype
-  let serverDateText = '18 октября, воскресенье';
-  let serverWeekParity: OfficialWeekParity = 'odd';
-  let serverWeekLabel = 'неделя по числителю';
-
-  const blockWtMatch = html.match(/<div[^>]*class=["'][^"']*block_weektype[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
-  if (blockWtMatch) {
-    const wtHtml = blockWtMatch[1];
-    if (wtHtml.includes('weektype-2') || wtHtml.toLowerCase().includes('знаменател')) {
-      serverWeekParity = 'even';
-      serverWeekLabel = 'неделя по знаменателю';
-    }
-    const spans = [...wtHtml.matchAll(/<span[^>]*>([\s\S]*?)<\/span>/gi)]
-      .map((m) => stripTags(m[1]))
-      .filter((t) => t.length > 3 && !t.includes('неделя'));
-    if (spans.length > 0) {
-      serverDateText = spans[0];
-    }
-  }
-
-  const lessons: ParsedLessonSlot[] = [];
-  const calendarEvents: ParsedCalendarEvent[] = [];
-
-  // 5. Извлечение блока #all_weeks (регулярное еженедельное расписание)
-  const calWeekIdx = html.search(/<div[^>]*id=["']cal_week["']/i);
-  const allWeeksStart = html.search(/<div[^>]*id=["']all_weeks["']/i);
-  const allWeeksHtml =
-    allWeeksStart >= 0
-      ? html.slice(allWeeksStart, calWeekIdx > allWeeksStart ? calWeekIdx : html.length)
-      : html;
-
-  // Разбиваем #all_weeks по заголовкам дней недели <h3 class="rasp-weekday-title">День</h3>
-  const daySegments = allWeeksHtml.split(/<h3[^>]*class=["'][^"']*rasp-weekday-title[^"']*["'][^>]*>/i).slice(1);
-
-  for (const segment of daySegments) {
-    const h3End = segment.indexOf('</h3>');
-    if (h3End < 0) continue;
-    const dayTitle = stripTags(segment.slice(0, h3End));
-    const dayOfWeek = WEEKDAY_MAP[dayTitle.toLowerCase()] || 1;
-
-    const tableMatch = segment.slice(h3End).match(/<table[^>]*class=["'][^"']*rasp[^"']*["'][^>]*>([\s\S]*?)<\/table>/i);
-    if (!tableMatch) continue;
-    const tableBodyHtml = tableMatch[1];
-
-    const trMatches = [...tableBodyHtml.matchAll(/<tr([^>]*)>([\s\S]*?)<\/tr>/gi)];
-    let currentPairNumber = 1;
-    let currentStartTime = '08:30';
-    let rowCounter = 0;
-
-    for (const trMatch of trMatches) {
-      const trAttrs = trMatch[1];
-      const trInner = trMatch[2];
-      rowCounter++;
-
-      // Проверяем наличие td.time-hour (с учётом rowspan)
-      const hourTdMatch = trInner.match(/<td[^>]*class=["'][^"']*time-hour[^"']*["'][^>]*>([\s\S]*?)<\/td>/i);
-      if (hourTdMatch) {
-        const hourText = stripTags(hourTdMatch[1]);
-        const pairNumMatch = hourText.match(/(\d+)\s*пара/i);
-        if (pairNumMatch) currentPairNumber = Number(pairNumMatch[1]);
-        const timeMatch = hourText.match(/(\d{2}:\d{2})/);
-        if (timeMatch) {
-          currentStartTime = timeMatch[1];
-        } else if (PAIR_END_TIMES[currentPairNumber]) {
-          currentStartTime = PAIR_END_TIMES[currentPairNumber].start;
-        }
-      }
-
-      const endTime = PAIR_END_TIMES[currentPairNumber]?.end || '10:00';
-
-      // Определяем чётность недели из td.time-weektype или атрибутов tr
-      let weekParity: 'both' | OfficialWeekParity = 'both';
-      const wtTdMatch = trInner.match(/<td[^>]*class=["']([^"']*time-weektype[^"']*)["'][^>]*>([\s\S]*?)<\/td>/i);
-      const wtClasses = (wtTdMatch ? wtTdMatch[1] : '') + ' ' + trAttrs;
-      const wtContent = wtTdMatch ? stripTags(wtTdMatch[2]) : '';
-      if (wtClasses.includes('weektype-1') || wtContent === 'Ч') {
-        weekParity = 'odd';
-      } else if (wtClasses.includes('weektype-2') || wtContent === 'З') {
-        weekParity = 'even';
-      }
-
-      // Извлекаем ячейку дисциплины td.time-discipline
-      const discTdMatch = trInner.match(/<td[^>]*class=["'][^"']*time-discipline[^"']*["'][^>]*>([\s\S]*?)<\/td>/i);
-      if (!discTdMatch) continue;
-      const discHtml = discTdMatch[1];
-
-      // Подгруппа
-      let subgroup: 'all' | '1' | '2' = 'all';
-      const subgMatch = discHtml.match(/<span[^>]*class=["'][^"']*event-subgroup[^"']*["'][^>]*>([\s\S]*?)<\/span>/i);
-      if (subgMatch) {
-        const sgText = stripTags(subgMatch[1]);
-        if (sgText.includes('1')) subgroup = '1';
-        else if (sgText.includes('2')) subgroup = '2';
-      }
-
-      // Тип занятия
-      const evTypeMatch = discHtml.match(/<span[^>]*class=["'][^"']*event-type[^"']*["']([^>]*)>([\s\S]*?)<\/span>/i);
-      const evTypeAttrs = evTypeMatch ? evTypeMatch[1] : '';
-      const eventTypeShort = evTypeMatch ? stripTags(evTypeMatch[2]) : 'пр';
-      const titleAttrMatch = evTypeAttrs.match(/title=["']([^"']+)["']/i);
-      const eventTypeFull = titleAttrMatch ? decodeHtmlEntities(titleAttrMatch[1]) : eventTypeShort;
-      const lessonType = mapEventType(eventTypeShort, eventTypeFull);
-
-      // Период дат (<strong>01.09.2026 – 11.01.2027</strong>)
-      const strongMatch = discHtml.match(/<strong[^>]*>([\s\S]*?)<\/strong>/i);
-      const dateRange = strongMatch ? stripTags(strongMatch[1]) : '';
-
-      // Дистанционный признак (<span class="label label-danger">ДИСТАН.</span>)
-      const isOnline = /label-danger|ДИСТАН/i.test(discHtml);
-
-      // Очищаем discHtml от вложенного мобильного блока .visible-xs и служебных тегов для получения чистого названия предмета
-      const cleanedDiscHtml = discHtml
-        .replace(/<div[^>]*class=["'][^"']*visible-xs[^"']*["'][^>]*>[\s\S]*?<\/div>/gi, '')
-        .replace(/<span[^>]*class=["'][^"']*event-subgroup[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, '')
-        .replace(/<span[^>]*class=["'][^"']*event-type[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, '')
-        .replace(/<span[^>]*class=["'][^"']*label[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, '')
-        .replace(/<strong[^>]*>[\s\S]*?<\/strong>/gi, '')
-        .replace(/<sup[^>]*>[\s\S]*?<\/sup>/gi, '');
-
-      const subject = stripTags(cleanedDiscHtml) || 'Дисциплина по выбору';
-
-      // Извлекаем аудиторию из десктопной ячейки td.time-room (последней в tr)
-      const roomTdMatches = [...trInner.matchAll(/<td[^>]*class=["'][^"']*time-room[^"']*["'][^>]*>([\s\S]*?)<\/td>/gi)];
-      const roomTdHtml = roomTdMatches.length > 0 ? roomTdMatches[roomTdMatches.length - 1][1] : '';
-      const roomLinkMatch = roomTdHtml.match(/<a[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i);
-      const roomUrl = roomLinkMatch ? roomLinkMatch[1] : '';
-      const rawRoom = roomLinkMatch ? stripTags(roomLinkMatch[2]).replace(/\s+/g, '') : stripTags(roomTdHtml);
-      const room = rawRoom || (isOnline ? 'ДИСТАН. (ЭИОС)' : 'По расписанию кафедры');
-      const building = resolveBuildingByRoom(room, isOnline);
-
-      // Извлекаем преподавателя из десктопной ячейки td.time-prepod
-      const prepTdMatches = [...trInner.matchAll(/<td[^>]*class=["'][^"']*time-prepod[^"']*["'][^>]*>([\s\S]*?)<\/td>/gi)];
-      const prepTdHtml = prepTdMatches.length > 0 ? prepTdMatches[prepTdMatches.length - 1][1] : '';
-      const prepTitleMatch = prepTdHtml.match(/<span[^>]*class=["'][^"']*prepod-title[^"']*["'][^>]*>([\s\S]*?)<\/span>/i);
-      const teacherTitle = prepTitleMatch ? stripTags(prepTitleMatch[1]) : '';
-      const prepLinkMatch = prepTdHtml.match(/<a[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i);
-      const teacherUrl = prepLinkMatch ? prepLinkMatch[1] : '';
-      const teacher = prepLinkMatch ? stripTags(prepLinkMatch[2]) : 'Преподаватель кафедры';
-
-      lessons.push({
-        id: `${groupId}-d${dayOfWeek}-p${currentPairNumber}-r${rowCounter}`,
-        pairNumber: currentPairNumber,
-        startTime: currentStartTime,
-        endTime,
-        subject,
-        type: lessonType,
-        eventTypeShort,
-        eventTypeFull,
-        room,
-        roomUrl,
-        building,
-        teacher,
-        teacherTitle,
-        teacherUrl,
-        subgroup,
-        weekParity,
-        dayOfWeek,
-        dateRange,
-        isOnline,
-      });
-    }
-  }
-
-  // 6. Извлечение блока #cal_week (календарное расписание: зачёты, экзамены, практики)
-  if (calWeekIdx >= 0) {
-    const calSectionHtml = html.slice(calWeekIdx);
-    const calBlocks = calSectionHtml.split(/<div[^>]*class=["'][^"']*status-(past|active)[^"']*["'][^>]*>/i);
-    // calBlocks чередует: [prefix, statusType1, blockContent1, statusType2, blockContent2, ...]
-    for (let i = 1; i < calBlocks.length; i += 2) {
-      const statusType = calBlocks[i];
-      const blockContent = calBlocks[i + 1] || '';
-      const h3Match = blockContent.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i);
-      if (!h3Match) continue;
-      const dateTitle = stripTags(h3Match[1]);
-
-      const trMatches = [...blockContent.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)];
-      let calRow = 0;
-      for (const trMatch of trMatches) {
-        const trInner = trMatch[1];
-        calRow++;
-        const hourTdMatch = trInner.match(/<td[^>]*class=["'][^"']*time-hour[^"']*["'][^>]*>([\s\S]*?)<\/td>/i);
-        const timeRange = hourTdMatch ? stripTags(hourTdMatch[1]) : '';
-
-        const discTdMatch = trInner.match(/<td[^>]*class=["'][^"']*time-discipline[^"']*["'][^>]*>([\s\S]*?)<\/td>/i);
-        if (!discTdMatch) continue;
-        const discHtml = discTdMatch[1];
-
-        const evTypeMatch = discHtml.match(/<span[^>]*class=["'][^"']*event-type[^"']*["'][^>]*>([\s\S]*?)<\/span>/i);
-        const eventTypeShort = evTypeMatch ? stripTags(evTypeMatch[1]) : 'зач';
-
-        const supMatch = discHtml.match(/<sup[^>]*>([\s\S]*?)<\/sup>/i);
-        const sessionCategory = supMatch ? stripTags(supMatch[1]) : '';
-
-        const isOnline = /label-danger|ДИСТАН/i.test(discHtml);
-
-        const cleanedDisc = discHtml
-          .replace(/<div[^>]*class=["'][^"']*visible-xs[^"']*["'][^>]*>[\s\S]*?<\/div>/gi, '')
-          .replace(/<span[^>]*class=["'][^"']*event-type[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, '')
-          .replace(/<span[^>]*class=["'][^"']*label[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, '')
-          .replace(/<sup[^>]*>[\s\S]*?<\/sup>/gi, '');
-
-        const subject = stripTags(cleanedDisc);
-
-        const roomTdMatches = [...trInner.matchAll(/<td[^>]*class=["'][^"']*time-room[^"']*["'][^>]*>([\s\S]*?)<\/td>/gi)];
-        const roomTdHtml = roomTdMatches.length > 0 ? roomTdMatches[roomTdMatches.length - 1][1] : '';
-        const roomLinkMatch = roomTdHtml.match(/<a[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i);
-        const roomUrl = roomLinkMatch ? roomLinkMatch[1] : '';
-        const room = roomLinkMatch ? stripTags(roomLinkMatch[2]) : isOnline ? 'ДИСТАН.' : stripTags(roomTdHtml);
-
-        const prepTdMatches = [...trInner.matchAll(/<td[^>]*class=["'][^"']*time-prepod[^"']*["'][^>]*>([\s\S]*?)<\/td>/gi)];
-        const prepTdHtml = prepTdMatches.length > 0 ? prepTdMatches[prepTdMatches.length - 1][1] : '';
-        const prepTitleMatch = prepTdHtml.match(/<span[^>]*class=["'][^"']*prepod-title[^"']*["'][^>]*>([\s\S]*?)<\/span>/i);
-        const teacherTitle = prepTitleMatch ? stripTags(prepTitleMatch[1]) : '';
-        const prepLinkMatch = prepTdHtml.match(/<a[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/i);
-        const teacherUrl = prepLinkMatch ? prepLinkMatch[1] : '';
-        const teacher = prepLinkMatch ? stripTags(prepLinkMatch[2]) : '';
-
-        calendarEvents.push({
-          id: `${groupId}-cal-${i}-${calRow}`,
-          dateTitle,
-          timeRange,
-          eventTypeShort,
-          subject,
-          sessionCategory,
-          isOnline,
-          room,
-          roomUrl,
-          teacher,
-          teacherTitle,
-          teacherUrl,
-          isPast: statusType.toLowerCase() === 'past',
-        });
-      }
-    }
-  }
-
-  const contentHash = computeScheduleHash(lessons, calendarEvents);
-
-  return {
-    groupId,
-    groupCode,
-    semester,
-    serverDateText,
-    serverWeekParity,
-    serverWeekLabel,
-    examsUrl,
-    lessons,
-    calendarEvents,
-    fetchedAtIso: new Date().toISOString(),
-    sourceKind,
-    sourceUrl: `https://togudv.ru/rasp/groups/${groupId}/`,
-    contentHash,
-  };
-}
-
+import { android, portal, watchGroup } from './services/portal';
+import { LocalNotifications } from '@capacitor/local-notifications';
+import {
+  inferGroupMetadata, parseOfficialGroupsHtml, parseOfficialScheduleHtml,
+  type OfficialLessonType, type OfficialWeekParity, type ParsedCalendarEvent, type ParsedLessonSlot,
+  type ParsedScheduleDocument, type ScheduleDiffItem
+} from './services/toguParser';
+export * from './services/toguParser';
 
 // ============================================================================
 // ЧАСТЬ 2: РЕЛЯЦИОННОЕ ХРАНИЛИЩЕ РАСПИСАНИЯ (SharedScheduleDB) И
@@ -762,7 +174,7 @@ export interface UserPreferencesRecord {
   updatedAtIso: string;
 }
 
-export const SHARED_DB_STORAGE_KEY = 'togu_shared_schedule_db_v3';
+export const SHARED_DB_STORAGE_KEY = 'togu_shared_schedule_db_verified_v1';
 export const USER_PREFS_STORAGE_KEY = 'togu_user_preferences_v3';
 
 export function makeSubjectSlug(title: string): string {
@@ -790,7 +202,7 @@ export function parseRuDateRangeToIso(dateRange: string): { dateFrom: string; da
     const d2 = `${matches[1][3]}-${matches[1][2]}-${matches[1][1]}`;
     return { dateFrom: d1, dateTo: d2 };
   }
-  return { dateFrom: '2026-09-01', dateTo: '2027-01-11' };
+  return { dateFrom: '', dateTo: '' };
 }
 
 // Формирование уникального натурального композитного ключа слота расписания
@@ -838,7 +250,7 @@ export function saveSharedScheduleDatabase(db: SharedScheduleDatabaseState): voi
   try {
     localStorage.setItem(SHARED_DB_STORAGE_KEY, JSON.stringify(db));
   } catch {
-    // ignore storage errors
+    throw new Error('Не удалось сохранить расписание на устройстве');
   }
 }
 
@@ -944,6 +356,9 @@ export function syncGroupScheduleToDatabase(
     } else {
       duplicatesPrevented++;
       const isModified =
+        existing.startTime !== newRecord.startTime ||
+        existing.endTime !== newRecord.endTime ||
+        existing.semesterCode !== newRecord.semesterCode ||
         existing.teacherId !== newRecord.teacherId ||
         existing.classroomId !== newRecord.classroomId ||
         existing.lessonType !== newRecord.lessonType ||
@@ -1000,7 +415,7 @@ export function syncGroupScheduleToDatabase(
     sourceKind: doc.sourceKind,
     sourceUrl: doc.sourceUrl,
     contentHash: doc.contentHash,
-    lastSyncedAtIso: nowIso,
+    lastSyncedAtIso: doc.fetchedAtIso,
     syncCount: (prevMeta?.syncCount || 0) + 1,
   };
 
@@ -1610,8 +1025,7 @@ export function reconcileScheduleNotifications(params: {
 }
 
 
-// Встроенные официальные HTML-снимки и реестр из 753 реальных групп ТОГУ
-const OFFICIAL_SCHEDULES_HTML_SNAPSHOTS: Record<string, string> = {"68805": "<div id='sidebar'><div class=\"block_weektype\"><p class=\"icon icon-weektype-1\"><span class=\"square-marker\"></span><span>18 октября, воскресенье</span><span><a class=\"span_weektype-1\" href=\"/rasp/weektypes/\"> неделя по числителю </a></span></p><p class=\"icon rasp_error\"><span class=\"square-marker\"><i class=\"fa fa-exclamation-triangle\"></i></span><a href=\"/feedback/faq/3/\">сообщить об ошибке <br/>в расписании</a></p></div></div><div class=\"col-xs-12 col-sm-8 col-sm-pull-4 col-md-9 col-md-pull-3\" id=\"content\"><ul class=\"no-print\" id=\"breadcrumbs\"><li><a href=\"/schedule/\">Расписание</a></li><li><a href=\"/rasp/\">Расписание занятий</a></li><li><a href=\"/rasp/groups/\">По группам</a></li><li>Группа СУЗ(с) - 51</li></ul><h1>Расписание занятий группы СУЗ(с) - 51</h1><div class=\"toolbar\"><p class=\"icon print\"><a alt=\"Компактная печать\" class=\"smallfont\" href=\"javascript:printit()\">Напечатать компактно</a> или <a alt=\"Крупная печать\" class=\"bigfont\" href=\"javascript:printit()\">на весь лист</a></p><p class=\"icon weektype-1\"><a href=\"?weektype=1\">Неделя по числителю</a></p><p class=\"icon weektype-2\"><a href=\"?weektype=2\">Неделя по знаменателю</a></p></div><p class=\"semester\">2026 - 2027 учебный год, осенний семестр </p><ul class=\"tabs_gr\"><li><a href=\"#all_weeks\">Еженедельное расписание</a></li><li><a href=\"#cal_week\">Календарное расписание <span id=\"calendar_count\"></span></a></li></ul><div class=\"tab_content\" id=\"all_weeks\"><h3 class=\"rasp-weekday-title\">Понедельник</h3><table class=\"rasp\"><tr class=\"firstline lastline weektype-2\"><td class=\"time-hour time-hour-reduced\" nowrap=\"\" rowspan=\"1\"> 2 пара<br/>(10:10) </td><td class=\"time-weektype weektype-2\"><span id=\"add-tipsy\" title=\"неделя по знаменателю\">З</span></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Социальное взаимодействие в строительстве <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/2371/\"> Московцева Е. А. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/891/\"> 502ц </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/891/\"> 502ц </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/2371/\"> Московцева Е. А. </a></p></td></tr><tr class=\"firstline weektype-1\"><td class=\"time-hour time-hour-reduced\" nowrap=\"\" rowspan=\"2\"> 3 пара<br/>(11:50) </td><td class=\"time-weektype weektype-1\"><span id=\"add-tipsy\" title=\"неделя по числителю\">Ч</span></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"лекция\">лк</span> Философия <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/640/\"> Фетисова Е. Н. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/661/\"> 326ц </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/661/\"> 326ц </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/640/\"> Фетисова Е. Н. </a></p></td></tr><tr class=\"lastline weektype-2\"><td class=\"time-weektype weektype-2\"><span id=\"add-tipsy\" title=\"неделя по знаменателю\">З</span></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Социальное взаимодействие в строительстве <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/2371/\"> Московцева Е. А. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/483/\"> 237л </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/483/\"> 237л </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/2371/\"> Московцева Е. А. </a></p></td></tr><tr class=\"firstline lastline\"><td class=\"time-hour\" nowrap=\"\" rowspan=\"1\"> 4 пара<br/>(13:50) </td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"лекция\">лк</span> Социальное взаимодействие в строительстве <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/2371/\"> Московцева Е. А. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/489/\"> 239л </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/489/\"> 239л </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/2371/\"> Московцева Е. А. </a></p></td></tr><tr class=\"firstline lastline weektype-2\"><td class=\"time-hour time-hour-reduced\" nowrap=\"\" rowspan=\"1\"> 5 пара<br/>(15:30) </td><td class=\"time-weektype weektype-2\"><span id=\"add-tipsy\" title=\"неделя по знаменателю\">З</span></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"лекция\">лк</span> Инженерная экология в строительстве <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/6388/\"> Лукьянов А. И. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/601/\"> 311п </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/601/\"> 311п </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/6388/\"> Лукьянов А. И. </a></p></td></tr></table><h3 class=\"rasp-weekday-title\">Вторник</h3><table class=\"rasp\"><tr class=\"firstline lastline weektype-2\"><td class=\"time-hour time-hour-reduced\" nowrap=\"\" rowspan=\"1\"> 3 пара<br/>(11:50) </td><td class=\"time-weektype weektype-2\"><span id=\"add-tipsy\" title=\"неделя по знаменателю\">З</span></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Математика <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/3957/\"> Червякова М. В. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/628/\"> 317п </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/628/\"> 317п </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/3957/\"> Червякова М. В. </a></p></td></tr><tr class=\"firstline weektype-1\"><td class=\"time-hour time-hour-reduced\" nowrap=\"\" rowspan=\"2\"> 4 пара<br/>(13:50) </td><td class=\"time-weektype weektype-1\"><span id=\"add-tipsy\" title=\"неделя по числителю\">Ч</span></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"лекция\">лк</span> Математика <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/3957/\"> Червякова М. В. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/895/\"> 506ц </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/895/\"> 506ц </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/3957/\"> Червякова М. В. </a></p></td></tr><tr class=\"lastline weektype-2\"><td class=\"time-weektype weektype-2\"><span id=\"add-tipsy\" title=\"неделя по знаменателю\">З</span></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"лекция\">лк</span> Математика <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/3957/\"> Червякова М. В. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/739/\"> 405л </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/739/\"> 405л </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/3957/\"> Червякова М. В. </a></p></td></tr><tr class=\"firstline lastline\"><td class=\"time-hour\" nowrap=\"\" rowspan=\"1\"> 5 пара<br/>(15:30) </td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Математика <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/3957/\"> Червякова М. В. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/739/\"> 405л </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/739/\"> 405л </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/3957/\"> Червякова М. В. </a></p></td></tr></table><h3 class=\"rasp-weekday-title\">Среда</h3><table class=\"rasp\"><tr class=\"firstline lastline\"><td class=\"time-hour\" nowrap=\"\" rowspan=\"1\"> 3 пара<br/>(11:50) </td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Физическая культура и спорт (элективная): спортивные игры <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/534/\"> Мацепура Г. Н. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/446/\"> 226л </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/446/\"> 226л </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/534/\"> Мацепура Г. Н. </a></p></td></tr><tr class=\"firstline weektype-1\"><td class=\"time-hour time-hour-reduced\" nowrap=\"\" rowspan=\"2\"> 4 пара<br/>(13:50) </td><td class=\"time-weektype weektype-1\"><span id=\"add-tipsy\" title=\"неделя по числителю\">Ч</span></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"лекция\">лк</span> Механика жидкости и газа <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/442/\"> Александрова Л. Н. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/112/\"> 110ц </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/112/\"> 110ц </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/442/\"> Александрова Л. Н. </a></p></td></tr><tr class=\"lastline weektype-2\"><td class=\"time-weektype weektype-2\"><span id=\"add-tipsy\" title=\"неделя по знаменателю\">З</span></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"лекция\">лк</span> Механика жидкости и газа <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/442/\"> Александрова Л. Н. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/123/\"> 113п </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/123/\"> 113п </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/442/\"> Александрова Л. Н. </a></p></td></tr><tr class=\"firstline lastline weektype-2\"><td class=\"time-hour time-hour-reduced\" nowrap=\"\" rowspan=\"1\"> 5 пара<br/>(15:30) </td><td class=\"time-weektype weektype-2\"><span id=\"add-tipsy\" title=\"неделя по знаменателю\">З</span></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Механика жидкости и газа <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/442/\"> Александрова Л. Н. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/111/\"> 110п </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/111/\"> 110п </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/442/\"> Александрова Л. Н. </a></p></td></tr><tr class=\"firstline lastline weektype-2\"><td class=\"time-hour time-hour-reduced\" nowrap=\"\" rowspan=\"1\"> 6 пара<br/>(17:10) </td><td class=\"time-weektype weektype-2\"><span id=\"add-tipsy\" title=\"неделя по знаменателю\">З</span></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Инженерная экология в строительстве <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/6388/\"> Лукьянов А. И. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/601/\"> 311п </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/601/\"> 311п </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/6388/\"> Лукьянов А. И. </a></p></td></tr></table><h3 class=\"rasp-weekday-title\">Пятница</h3><table class=\"rasp\"><tr class=\"firstline lastline\"><td class=\"time-hour\" nowrap=\"\" rowspan=\"1\"> 1 пара<br/>(08:30) </td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"лекция\">лк</span> Теоретическая механика <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/2411/\"> Маркова Е. Л. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/119/\"> 112ц </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/119/\"> 112ц </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/2411/\"> Маркова Е. Л. </a></p></td></tr><tr class=\"firstline lastline\"><td class=\"time-hour\" nowrap=\"\" rowspan=\"1\"> 2 пара<br/>(10:10) </td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Теоретическая механика <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/2411/\"> Маркова Е. Л. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/119/\"> 112ц </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/119/\"> 112ц </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/2411/\"> Маркова Е. Л. </a></p></td></tr></table><h3 class=\"rasp-weekday-title\">Суббота</h3><table class=\"rasp\"><tr class=\"firstline weektype-1\"><td class=\"time-hour time-hour-reduced\" nowrap=\"\" rowspan=\"4\"> 1 пара<br/>(08:30) </td><td class=\"time-weektype weektype-1\"><span id=\"add-tipsy\" title=\"неделя по числителю\">Ч</span></td><td class=\"time-discipline\"><span class=\"event-subgroup\">1 подгруппа</span><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Иностранный язык <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/6654/\"> Носенко А. О. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/2676/\"> 357ца </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/2676/\"> 357ца </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/6654/\"> Носенко А. О. </a></p></td></tr><tr class=\"weektype-1\"><td class=\"time-weektype weektype-1\"><span id=\"add-tipsy\" title=\"неделя по числителю\">Ч</span></td><td class=\"time-discipline\"><span class=\"event-subgroup\">2 подгруппа</span><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Компьютерная графика <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">Профессор, ученая степень доктор наук, ученое звание доцент</span><a href=\"/rasp/teacher/2666/\"> Вайнер Л. Г. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/782/\"> 417п </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/782/\"> 417п </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Профессор, ученая степень доктор наук, ученое звание доцент</span><a href=\"/rasp/teacher/2666/\"> Вайнер Л. Г. </a></p></td></tr><tr class=\"weektype-2\"><td class=\"time-weektype weektype-2\"><span id=\"add-tipsy\" title=\"неделя по знаменателю\">З</span></td><td class=\"time-discipline\"><span class=\"event-subgroup\">1 подгруппа</span><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Компьютерная графика <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">Профессор, ученая степень доктор наук, ученое звание доцент</span><a href=\"/rasp/teacher/2666/\"> Вайнер Л. Г. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/782/\"> 417п </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/782/\"> 417п </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Профессор, ученая степень доктор наук, ученое звание доцент</span><a href=\"/rasp/teacher/2666/\"> Вайнер Л. Г. </a></p></td></tr><tr class=\"lastline weektype-2\"><td class=\"time-weektype weektype-2\"><span id=\"add-tipsy\" title=\"неделя по знаменателю\">З</span></td><td class=\"time-discipline\"><span class=\"event-subgroup\">2 подгруппа</span><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Иностранный язык <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/6654/\"> Носенко А. О. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/2676/\"> 357ца </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/2676/\"> 357ца </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/6654/\"> Носенко А. О. </a></p></td></tr><tr class=\"firstline\"><td class=\"time-hour\" nowrap=\"\" rowspan=\"2\"> 2 пара<br/>(10:10) </td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-subgroup\">1 подгруппа</span><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Компьютерная графика <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">Профессор, ученая степень доктор наук, ученое звание доцент</span><a href=\"/rasp/teacher/2666/\"> Вайнер Л. Г. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/782/\"> 417п </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/782/\"> 417п </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Профессор, ученая степень доктор наук, ученое звание доцент</span><a href=\"/rasp/teacher/2666/\"> Вайнер Л. Г. </a></p></td></tr><tr class=\"lastline\"><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-subgroup\">2 подгруппа</span><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Иностранный язык <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/6654/\"> Носенко А. О. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/2676/\"> 357ца </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/2676/\"> 357ца </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/6654/\"> Носенко А. О. </a></p></td></tr><tr class=\"firstline\"><td class=\"time-hour\" nowrap=\"\" rowspan=\"2\"> 3 пара<br/>(11:50) </td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-subgroup\">1 подгруппа</span><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Иностранный язык <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/6654/\"> Носенко А. О. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/2676/\"> 357ца </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/2676/\"> 357ца </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/6654/\"> Носенко А. О. </a></p></td></tr><tr class=\"lastline\"><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-subgroup\">2 подгруппа</span><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Компьютерная графика <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">Профессор, ученая степень доктор наук, ученое звание доцент</span><a href=\"/rasp/teacher/2666/\"> Вайнер Л. Г. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/782/\"> 417п </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/782/\"> 417п </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Профессор, ученая степень доктор наук, ученое звание доцент</span><a href=\"/rasp/teacher/2666/\"> Вайнер Л. Г. </a></p></td></tr><tr class=\"firstline lastline\"><td class=\"time-hour\" nowrap=\"\" rowspan=\"1\"> 4 пара<br/>(13:50) </td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Философия <br/><strong>01.09.2026 – 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/640/\"> Фетисова Е. Н. </a></p><p class=\"time-room\"><a href=\"/rasp/rooms/661/\"> 326ц </a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/661/\"> 326ц </a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/640/\"> Фетисова Е. Н. </a></p></td></tr></table></div><div class=\"tab_content\" id=\"cal_week\"><span class=\"status-toggle\"><i class=\"fa fa-square-o fa-padding-right\"></i>показать историю событий</span><div class=\"status-past\"><h3>12 сентября 2026, суббота</h3><table class=\"rasp\"><tbody><tr class=\"firstline lastline status-past\"><td class=\"time-hour\" colspan=\"2\">16:15 — 17:00 </td><td class=\"time-discipline\"><span class=\"event-type add-tipsy\" id=\"add-tipsy\">д.зач</span> Изыскательская практика <sup class=\"gray add-tipsy\" data-original-title=\"категория сессии\" data-placement=\"left\" data-toggle=\"tooltip\">основная</sup><div class=\"visible-xs hidden-print\"><p><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/2659/\">Вдовенко А. В.</a></p><p class=\"time-room\"><a href=\"/rasp/rooms/341/\">203п</a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/341/\">203п</a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/2659/\">Вдовенко А. В.</a></p></td></tr></tbody></table></div><div class=\"status-past\"><h3>30 сентября 2026, среда</h3><table class=\"rasp\"><tbody><tr class=\"firstline lastline status-past\"><td class=\"time-hour\" colspan=\"2\">08:30 — 09:15 </td><td class=\"time-discipline\"><span class=\"event-type add-tipsy\" id=\"add-tipsy\">зач</span> Физическая культура и спорт (элективная): спортивные игры <sup class=\"gray add-tipsy\" data-original-title=\"категория сессии\" data-placement=\"left\" data-toggle=\"tooltip\">первая ликвидационная</sup><span class=\"label label-danger\"> ДИСТАН. </span><div class=\"visible-xs hidden-print\"><p><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/2379/\">Хабарова О. Л.</a></p><p class=\"time-room\"></p></div></td><td class=\"time-room\"></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, ученая степень кандидат наук, ученое звание доцент</span><a href=\"/rasp/teacher/2379/\">Хабарова О. Л.</a></p></td></tr><tr class=\"firstline lastline status-past\"><td class=\"time-hour\" colspan=\"2\">09:15 — 10:00 </td><td class=\"time-discipline\"><span class=\"event-type add-tipsy\" id=\"add-tipsy\">экз</span> Физика <sup class=\"gray add-tipsy\" data-original-title=\"категория сессии\" data-placement=\"left\" data-toggle=\"tooltip\">первая ликвидационная</sup><span class=\"label label-danger\"> ДИСТАН. </span><div class=\"visible-xs hidden-print\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/538231/\">Ефименко М. К.</a></p><p class=\"time-room\"></p></div></td><td class=\"time-room\"></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/538231/\">Ефименко М. К.</a></p></td></tr><tr class=\"firstline lastline status-past\"><td class=\"time-hour\" colspan=\"2\">10:10 — 10:55 </td><td class=\"time-discipline\"><span class=\"event-type add-tipsy\" id=\"add-tipsy\">зач</span> Иностранный язык <sup class=\"gray add-tipsy\" data-original-title=\"категория сессии\" data-placement=\"left\" data-toggle=\"tooltip\">первая ликвидационная</sup><span class=\"label label-danger\"> ДИСТАН. </span><div class=\"visible-xs hidden-print\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/6654/\">Носенко А. О.</a></p><p class=\"time-room\"></p></div></td><td class=\"time-room\"></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/6654/\">Носенко А. О.</a></p></td></tr><tr class=\"firstline lastline status-past\"><td class=\"time-hour\" colspan=\"2\">12:35 — 13:20 </td><td class=\"time-discipline\"><span class=\"event-type add-tipsy\" id=\"add-tipsy\">экз</span> Математика <sup class=\"gray add-tipsy\" data-original-title=\"категория сессии\" data-placement=\"left\" data-toggle=\"tooltip\">первая ликвидационная</sup><span class=\"label label-danger\"> ДИСТАН. </span><div class=\"visible-xs hidden-print\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/3957/\">Червякова М. В.</a></p><p class=\"time-room\"></p></div></td><td class=\"time-room\"></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/3957/\">Червякова М. В.</a></p></td></tr></tbody></table></div></div><br/><p class=\"exams-link\"><a href=\"/exams/68805/\"><i class=\"fa fa-graduation-cap fa-padding-right\"></i>Расписание экзаменов</a></p><p><script src=\"https://yastatic.net/share2/share.js\"></script><div class=\"ya-share2\" data-curtain=\"\" data-limit=\"8\" data-services=\"vkontakte,odnoklassniki,telegram,whatsapp,moimir\" data-shape=\"round\"></div></p></div>", "66919": "<div id=\"sidebar\"><div class=\"block_weektype\"><p class=\"icon icon-weektype-1\"><span class=\"square-marker\"></span><span>18 октября, воскресенье</span><br/><span><a class=\"span_weektype-1\" href=\"/rasp/weektypes/\">неделя по числителю</a></span></p></div></div><div id=\"content\"><ul id=\"breadcrumbs\" class=\"no-print\"><li><a href=\"/schedule/\">Расписание</a></li><li><a href=\"/rasp/\">Расписание занятий</a></li><li><a href=\"/rasp/groups/\">По группам</a></li><li>Группа ПО(б) - 31</li></ul><h1>Расписание занятий группы ПО(б) - 31</h1><p class=\"semester\">2026 - 2027 учебный год, осенний семестр</p><div id=\"all_weeks\" class=\"tab_content\"><h3 class=\"rasp-weekday-title\">Понедельник</h3><table class=\"rasp\"><tr class=\"firstline lastline\"><td nowrap class=\"time-hour\" rowspan=\"1\">1 пара<br>(08:30)</td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"лекция\">лк</span> Проектирование и архитектура программных систем<br/><strong>01.09.2026 &ndash; 11.01.2027</strong><div class=\"visible-xs hidden-print\"><p class=\"time-prepod\"><span class=\"prepod-title\">Доцент, ученая степень кандидат наук</span><a href=\"/rasp/teacher/4102/\">Ковалёв А. В.</a></p><p class=\"time-room\"><a href=\"/rasp/rooms/418/\">418ц</a></p></div></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/418/\">418ц</a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, ученая степень кандидат наук</span><a href=\"/rasp/teacher/4102/\">Ковалёв А. В.</a></p></td></tr><tr class=\"firstline\"><td nowrap class=\"time-hour time-hour-reduced\" rowspan=\"2\">2 пара<br>(10:10)</td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-subgroup\">1 подгруппа</span><span class=\"event-type\" id=\"add-tipsy\" title=\"лабораторная работа\">лб</span> Разработка веб-приложений на TypeScript<br/><strong>01.09.2026 &ndash; 11.01.2027</strong></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/315/\">315л</a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/5110/\">Громова Е. С.</a></p></td></tr><tr class=\"lastline\"><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-subgroup\">2 подгруппа</span><span class=\"event-type\" id=\"add-tipsy\" title=\"лабораторная работа\">лб</span> Администрирование СУБД PostgreSQL<br/><strong>01.09.2026 &ndash; 11.01.2027</strong></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/319/\">319л</a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, к.т.н.</span><a href=\"/rasp/teacher/3204/\">Белов И. Н.</a></p></td></tr><tr class=\"firstline lastline weektype-1\"><td nowrap class=\"time-hour time-hour-reduced\" rowspan=\"1\">3 пара<br>(11:50)</td><td class=\"time-weektype weektype-1\"><span id=\"add-tipsy\" title=\"неделя по числителю\">Ч</span></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Интеллектуальный анализ данных<span class=\"label label-danger\">ДИСТАН.</span><br/><strong>01.09.2026 &ndash; 11.01.2027</strong></td><td class=\"time-room\"></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, к.т.н.</span><a href=\"/rasp/teacher/4890/\">Литвинова Д. Ю.</a></p></td></tr></table><h3 class=\"rasp-weekday-title\">Вторник</h3><table class=\"rasp\"><tr class=\"firstline lastline\"><td nowrap class=\"time-hour\" rowspan=\"1\">2 пара<br>(10:10)</td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"лекция\">лк</span> Администрирование СУБД PostgreSQL<br/><strong>01.09.2026 &ndash; 11.01.2027</strong></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/112/\">112ц</a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, к.т.н.</span><a href=\"/rasp/teacher/3204/\">Белов И. Н.</a></p></td></tr><tr class=\"firstline lastline weektype-2\"><td nowrap class=\"time-hour time-hour-reduced\" rowspan=\"1\">3 пара<br>(11:50)</td><td class=\"time-weektype weektype-2\"><span id=\"add-tipsy\" title=\"неделя по знаменателю\">З</span></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Контейнеризация и DevOps-практики<br/><strong>01.09.2026 &ndash; 11.01.2027</strong></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/312/\">312л</a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, к.т.н.</span><a href=\"/rasp/teacher/4412/\">Шевченко А. О.</a></p></td></tr></table><h3 class=\"rasp-weekday-title\">Четверг</h3><table class=\"rasp\"><tr class=\"firstline lastline\"><td nowrap class=\"time-hour\" rowspan=\"1\">1 пара<br>(08:30)</td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"лекция\">лк</span> Защита информации в распределённых системах<br/><strong>01.09.2026 &ndash; 11.01.2027</strong></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/420/\">420ц</a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Профессор, д.т.н.</span><a href=\"/rasp/teacher/1905/\">Мельников С. Б.</a></p></td></tr><tr class=\"firstline lastline\"><td nowrap class=\"time-hour\" rowspan=\"1\">2 пара<br>(10:10)</td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Тестирование и верификация ПО<br/><strong>01.09.2026 &ndash; 11.01.2027</strong></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/315/\">315л</a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/6102/\">Кравцов Р. И.</a></p></td></tr></table></div><div id=\"cal_week\" class=\"tab_content\"><div class=\"status-past\"><h3>24 сентября 2026, четверг</h3><table class=\"rasp\"><tbody><tr class=\"firstline lastline status-past\"><td class=\"time-hour\" colspan=\"2\">13:50 — 15:20</td><td class=\"time-discipline\"><span class=\"event-type add-tipsy\" id=\"add-tipsy\">д.зач</span> Производственная технологическая практика <sup class=\"gray add-tipsy\">основная</sup></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/418/\">418ц</a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, к.т.н.</span><a href=\"/rasp/teacher/4102/\">Ковалёв А. В.</a></p></td></tr></tbody></table></div></div><p class=\"exams-link\"><a href=\"/exams/66919/\">Расписание экзаменов</a></p></div>", "68375": "<div id=\"sidebar\"><div class=\"block_weektype\"><p class=\"icon icon-weektype-1\"><span class=\"square-marker\"></span><span>18 октября, воскресенье</span><br/><span><a class=\"span_weektype-1\" href=\"/rasp/weektypes/\">неделя по числителю</a></span></p></div></div><div id=\"content\"><ul id=\"breadcrumbs\" class=\"no-print\"><li><a href=\"/schedule/\">Расписание</a></li><li><a href=\"/rasp/\">Расписание занятий</a></li><li><a href=\"/rasp/groups/\">По группам</a></li><li>Группа Ю(б) - 41</li></ul><h1>Расписание занятий группы Ю(б) - 41</h1><p class=\"semester\">2026 - 2027 учебный год, осенний семестр</p><div id=\"all_weeks\" class=\"tab_content\"><h3 class=\"rasp-weekday-title\">Понедельник</h3><table class=\"rasp\"><tr class=\"firstline lastline\"><td nowrap class=\"time-hour\" rowspan=\"1\">1 пара<br>(08:30)</td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"лекция\">лк</span> Гражданское процессуальное право<br/><strong>01.09.2026 &ndash; 11.01.2027</strong></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/205/\">205п</a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, к.ю.н.</span><a href=\"/rasp/teacher/3110/\">Лазарева М. В.</a></p></td></tr><tr class=\"firstline lastline\"><td nowrap class=\"time-hour\" rowspan=\"1\">2 пара<br>(10:10)</td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Уголовное право (Особенная часть)<br/><strong>01.09.2026 &ndash; 11.01.2027</strong></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/208/\">208п</a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Профессор, д.ю.н.</span><a href=\"/rasp/teacher/1420/\">Антонов В. П.</a></p></td></tr></table><h3 class=\"rasp-weekday-title\">Среда</h3><table class=\"rasp\"><tr class=\"firstline weektype-1\"><td nowrap class=\"time-hour time-hour-reduced\" rowspan=\"2\">3 пара<br>(11:50)</td><td class=\"time-weektype weektype-1\"><span id=\"add-tipsy\" title=\"неделя по числителю\">Ч</span></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"лекция\">лк</span> Криминалистика<br/><strong>01.09.2026 &ndash; 11.01.2027</strong></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/301/\">301ц</a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, к.ю.н.</span><a href=\"/rasp/teacher/2890/\">Сорокин Д. А.</a></p></td></tr><tr class=\"lastline weektype-2\"><td class=\"time-weektype weektype-2\"><span id=\"add-tipsy\" title=\"неделя по знаменателю\">З</span></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Трудовое право и социальное обеспечение<br/><strong>01.09.2026 &ndash; 11.01.2027</strong></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/212/\">212п</a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">ст. преп.</span><a href=\"/rasp/teacher/4901/\">Михайлова О. С.</a></p></td></tr></table><h3 class=\"rasp-weekday-title\">Пятница</h3><table class=\"rasp\"><tr class=\"firstline lastline\"><td nowrap class=\"time-hour\" rowspan=\"1\">2 пара<br>(10:10)</td><td class=\"time-weektype weektype-0\"></td><td class=\"time-discipline\"><span class=\"event-type\" id=\"add-tipsy\" title=\"практическая работа\">пр</span> Арбитражный процесс<br/><strong>01.09.2026 &ndash; 11.01.2027</strong></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/205/\">205п</a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, к.ю.н.</span><a href=\"/rasp/teacher/3110/\">Лазарева М. В.</a></p></td></tr></table></div><div id=\"cal_week\" class=\"tab_content\"><div class=\"status-past\"><h3>19 сентября 2026, суббота</h3><table class=\"rasp\"><tbody><tr class=\"firstline lastline status-past\"><td class=\"time-hour\" colspan=\"2\">10:10 — 11:40</td><td class=\"time-discipline\"><span class=\"event-type add-tipsy\" id=\"add-tipsy\">зач</span> Учебная правоприменительная практика <sup class=\"gray add-tipsy\">основная</sup></td><td class=\"time-room\"><p><a href=\"/rasp/rooms/205/\">205п</a></p></td><td class=\"time-prepod\"><p><span class=\"prepod-title\">Доцент, к.ю.н.</span><a href=\"/rasp/teacher/3110/\">Лазарева М. В.</a></p></td></tr></tbody></table></div></div><p class=\"exams-link\"><a href=\"/exams/68375/\">Расписание экзаменов</a></p></div>", "69173": "<div id=\"sidebar\"><div class=\"block_weektype\"><p class=\"icon icon-weektype-1\"><span class=\"square-marker\"></span><span>18 октября, воскресенье</span><br/><span><a class=\"span_weektype-1\" href=\"/rasp/weektypes/\">неделя по числителю</a></span></p></div></div><div id=\"content\"><h1>Расписание занятий группы ПВГ - 61</h1><p class=\"semester\">2026 - 2027 учебный год, осенний семестр</p><div id=\"all_weeks\" class=\"tab_content\"></div><div id=\"cal_week\" class=\"tab_content\"></div><p class=\"exams-link\"><a href=\"/exams/69173/\">Расписание экзаменов</a></p></div>"};
+
 
 // Компактный реестр всех 753 групп ТОГУ из официального HTML /rasp/groups/: [id, code, instShort, course]
 const OFFICIAL_COMPACT_GROUPS: Array<[string, string, string, number]> = [["68975", "А(б) - 61", "ИАСиД", 1], ["68976", "А(б) - 62", "ИАСиД", 1], ["69002", "АГ(б)оз - 61", "ИАСиД", 1], ["69050", "А(м) - 61", "ИАСиД", 1], ["68967", "ДАС(б) - 61", "ИАСиД", 1], ["69003", "ДМД(б) - 61", "ИАСиД", 1], ["69004", "ДПИ(б) - 61", "ИАСиД", 1], ["69095", "ЗМУ(б)з - 61", "ИАСиД", 1], ["68987", "КН(б) - 61", "ИАСиД", 1], ["69093", "ЛА(б) - 61", "ИАСиД", 1], ["68981", "НД(б) - 61", "ИАСиД", 1], ["68978", "ПГС(б) - 61", "ИАСиД", 1], ["68980", "ПГС(б) - 62", "ИАСиД", 1], ["69212", "ПГС(б) - 63", "ИАСиД", 1], ["69072", "ПОАЖ(м) - 61", "ИАСиД", 1], ["69011", "ПОИТ(б)з - 61", "ИАСиД", 1], ["69006", "ПОЭО(б) - 61", "ИАСиД", 1], ["68968", "САД(б) - 61", "ИАСиД", 1], ["69048", "СН(м) - 61", "ИАСиД", 1], ["69049", "СТВ(м) - 61", "ИАСиД", 1], ["69047", "СТ(м) - 61", "ИАСиД", 1], ["69014", "СУЗ(с) - 61", "ИАСиД", 1], ["69044", "УЗР(м) - 61", "ИАСиД", 1], ["68664", "А(б) - 51", "ИАСиД", 2], ["68665", "А(б) - 52", "ИАСиД", 2], ["68798", "АГ(б)оз - 51", "ИАСиД", 2], ["68709", "А(м) - 51", "ИАСиД", 2], ["68666", "ДАС(б) - 51", "ИАСиД", 2], ["68938", "ДАС(б) - 52", "ИАСиД", 2], ["68797", "ДМД(б) - 51", "ИАСиД", 2], ["68659", "ДПИ(б) - 51", "ИАСиД", 2], ["68748", "ЗМУ(б)з - 51", "ИАСиД", 2], ["68809", "КН(б) - 51", "ИАСиД", 2], ["68772", "НД(б) - 51", "ИАСиД", 2], ["68675", "ПГС(б) - 51", "ИАСиД", 2], ["68676", "ПГС(б) - 52", "ИАСиД", 2], ["68944", "ПГС(б) - 53", "ИАСиД", 2], ["68732", "ПОИЗО(м) - 51", "ИАСиД", 2], ["68668", "ПОИТ(б) - 51", "ИАСиД", 2], ["68738", "ПОИТ(б)з - 51", "ИАСиД", 2], ["68667", "ПОЭО(б) - 51", "ИАСиД", 2], ["68678", "САД(б) - 51", "ИАСиД", 2], ["68711", "СН(м) - 51", "ИАСиД", 2], ["68822", "СН(м)з - 51", "ИАСиД", 2], ["68710", "СТВ(м) - 51", "ИАСиД", 2], ["68712", "СТ(м) - 51", "ИАСиД", 2], ["68823", "СТ(м)з - 51", "ИАСиД", 2], ["68805", "СУЗ(с) - 51", "ИАСиД", 2], ["68366", "А(б) - 41", "ИАСиД", 3], ["68367", "А(б) - 42", "ИАСиД", 3], ["68368", "ДАС(б) - 41", "ИАСиД", 3], ["68407", "Д(б) - 41", "ИАСиД", 3], ["68390", "Д(б)оз - 41", "ИАСиД", 3], ["68408", "ДПИ(б) - 41", "ИАСиД", 3], ["68471", "ЗМУ(б)з - 41", "ИАСиД", 3], ["68467", "КН(б) - 41", "ИАСиД", 3], ["68466", "НД(б) - 41", "ИАСиД", 3], ["68461", "ПГС(б) - 41", "ИАСиД", 3], ["68462", "ПГС(б) - 42", "ИАСиД", 3], ["68618", "ПГС(б) - 43", "ИАСиД", 3], ["68400", "ПОИТ(б) - 41", "ИАСиД", 3], ["68444", "ПОИТ(б)з - 41", "ИАСиД", 3], ["68401", "ПОЭО(б) - 41", "ИАСиД", 3], ["68421", "САД(б) - 41", "ИАСиД", 3], ["68448", "СН(м)з - 41", "ИАСиД", 3], ["68332", "СТВ(м) - 41", "ИАСиД", 3], ["68650", "СТВ(м)з - 41", "ИАСиД", 3], ["68449", "СТ(м)з - 41", "ИАСиД", 3], ["68469", "СУЗ(с) - 41", "ИАСиД", 3], ["66915", "А(б) - 31", "ИАСиД", 4], ["66916", "А(б) - 32", "ИАСиД", 4], ["66985", "ДАС(б) - 31", "ИАСиД", 4], ["66954", "Д(б) - 31", "ИАСиД", 4], ["66976", "Д(б)оз - 31", "ИАСиД", 4], ["66955", "ДПИ(б) - 31", "ИАСиД", 4], ["66982", "ЗМУ(б)з - 31", "ИАСиД", 4], ["68858", "КН(б) - 31", "ИАСиД", 4], ["68857", "НД(б) - 31", "ИАСиД", 4], ["68827", "ПГС(б) - 31", "ИАСиД", 4], ["68828", "ПГС(б) - 32", "ИАСиД", 4], ["66946", "ПОИТ(б) - 31", "ИАСиД", 4], ["67004", "ПОИТ(б)з - 31", "ИАСиД", 4], ["67037", "ПОЭО(б) - 31", "ИАСиД", 4], ["68829", "САД(б) - 31", "ИАСиД", 4], ["66899", "СУЗ(с) - 31", "ИАСиД", 4], ["66630", "А(б) - 21", "ИАСиД", 5], ["66631", "А(б) - 22", "ИАСиД", 5], ["66633", "ДАС(б) - 21", "ИАСиД", 5], ["66734", "Д(б)оз - 21", "ИАСиД", 5], ["66701", "ДОСП(б) - 21", "ИАСиД", 5], ["66781", "ЗМУ(б)з - 21", "ИАСиД", 5], ["68553", "ПГС(б) - 22", "ИАСиД", 5], ["66698", "ПОИТ(б) - 21", "ИАСиД", 5], ["66780", "ПОИТ(б)з - 21", "ИАСиД", 5], ["66659", "СУЗ(с) - 21", "ИАСиД", 5], ["66417", "ПОИТ(б)з - 11", "ИАСиД", 6], ["65573", "СУЗ(с) - 11", "ИАСиД", 6], ["64881", "СУЗ(с) - 01", "ИАСиД", 7], ["69100", "КЛ(м) - 61", "ИЛМК", 1], ["69028", "Лин(б) - 61", "ИЛМК", 1], ["69084", "Лин(м) - 61", "ИЛМК", 1], ["69106", "ЛМБ(б) - 61", "ИЛМК", 1], ["69117", "ЛПВЯка(б) - 61", "ИЛМК", 1], ["69118", "ЛПВЯкра(б) - 61", "ИЛМК", 1], ["69119", "ЛПВЯяа(б) - 61", "ИЛМК", 1], ["69196", "ЛПЕан(б) - 61", "ИЛМК", 1], ["69197", "ЛПЕаф(б) - 61", "ИЛМК", 1], ["69075", "ОФ(м) - 61", "ИЛМК", 1], ["69112", "ПОА(б) - 61", "ИЛМК", 1], ["69113", "ПОА(б) - 62", "ИЛМК", 1], ["69188", "ПОАН(б) - 61", "ИЛМК", 1], ["69187", "ПОАФ(б) - 61", "ИЛМК", 1], ["69073", "ПОИЯ(м) - 61", "ИЛМК", 1], ["69077", "ПОКР(б) - 61", "ИЛМК", 1], ["69007", "ПОРМ(б) - 61", "ИЛМК", 1], ["69008", "ПОРМ(б)з - 61", "ИЛМК", 1], ["69107", "ТМП(б)з - 61", "ИЛМК", 1], ["69001", "ФЛ(б) - 61", "ИЛМК", 1], ["68807", "Лин(б) - 51", "ИЛМК", 2], ["68808", "Лин(м) - 51", "ИЛМК", 2], ["68718", "ЛМК(м) - 51", "ИЛМК", 2], ["68783", "ЛПВЯка(б) - 51", "ИЛМК", 2], ["68784", "ЛПВЯкра(б) - 51", "ИЛМК", 2], ["68785", "ЛПВЯяа(б) - 51", "ИЛМК", 2], ["68786", "ЛПЕак(б) - 51", "ИЛМК", 2], ["68787", "ЛПЕан(б) - 51", "ИЛМК", 2], ["68788", "ЛПЕаф(б) - 51", "ИЛМК", 2], ["68811", "ОФ(м) - 51", "ИЛМК", 2], ["68671", "ПОАК(б) - 51", "ИЛМК", 2], ["68670", "ПОАФ(б) - 51", "ИЛМК", 2], ["68724", "ПОИЯ(м) - 51", "ИЛМК", 2], ["68669", "ПОРМ(б) - 51", "ИЛМК", 2], ["68741", "ПОРМ(б)з - 51", "ИЛМК", 2], ["68780", "ФЛ(б) - 51", "ИЛМК", 2], ["68409", "ЛПВЯка(б) - 41", "ИЛМК", 3], ["68630", "ЛПВЯка(б) - 42", "ИЛМК", 3], ["68411", "ЛПВЯкра(б) - 41", "ИЛМК", 3], ["68410", "ЛПВЯяа(б) - 41", "ИЛМК", 3], ["68413", "ЛПЕак(б) - 41", "ИЛМК", 3], ["68414", "ЛПЕан(б) - 41", "ИЛМК", 3], ["68415", "ЛПЕаф(б) - 41", "ИЛМК", 3], ["68396", "ПОАК(б) - 41", "ИЛМК", 3], ["68397", "ПОАН(б) - 41", "ИЛМК", 3], ["68398", "ПОАФ(б) - 41", "ИЛМК", 3], ["68399", "ПОРМ(б) - 41", "ИЛМК", 3], ["68443", "ПОРМ(б)з - 41", "ИЛМК", 3], ["68406", "ФЛ(б) - 41", "ИЛМК", 3], ["67028", "ЛПВЯка(б) - 31", "ИЛМК", 4], ["68053", "ЛПВЯка(б) - 32", "ИЛМК", 4], ["67029", "ЛПВЯкра(б) - 31", "ИЛМК", 4], ["67030", "ЛПВЯяа(б) - 31", "ИЛМК", 4], ["67031", "ЛПЕак(б) - 31", "ИЛМК", 4], ["67032", "ЛПЕан(б) - 31", "ИЛМК", 4], ["67033", "ЛПЕаф(б) - 31", "ИЛМК", 4], ["67020", "ПОАК(б) - 31", "ИЛМК", 4], ["67021", "ПОАН(б) - 31", "ИЛМК", 4], ["67022", "ПОАФ(б) - 31", "ИЛМК", 4], ["66950", "ПОРМ(б) - 31", "ИЛМК", 4], ["66974", "ПОРМ(б)з - 31", "ИЛМК", 4], ["66953", "ФЛ(б) - 31", "ИЛМК", 4], ["66720", "ПОАК(б) - 21", "ИЛМК", 5], ["67071", "ПОАК(б) - 22", "ИЛМК", 5], ["66721", "ПОАН(б) - 21", "ИЛМК", 5], ["66722", "ПОАФ(б) - 21", "ИЛМК", 5], ["66723", "ПОРМ(б) - 21", "ИЛМК", 5], ["66802", "ПОРМ(б)з - 21", "ИЛМК", 5], ["66428", "ПОРМ(б)з - 11", "ИЛМК", 6], ["69031", "Ж(б) - 61", "ИСПТиК", 1], ["69036", "ЗР(б) - 61", "ИСПТиК", 1], ["69052", "ПП(с) - 61", "ИСПТиК", 1], ["69109", "РСО(б) - 61", "ИСПТиК", 1], ["69037", "РСО(б)оз - 61", "ИСПТиК", 1], ["69110", "СКСТ(б) - 61", "ИСПТиК", 1], ["69111", "СКСТчу(б) - 61", "ИСПТиК", 1], ["69022", "СР(б) - 61", "ИСПТиК", 1], ["68729", "АИ(м) - 51", "ИСПТиК", 2], ["68774", "Ж(б) - 51", "ИСПТиК", 2], ["68758", "Ж(б)з - 51", "ИСПТиК", 2], ["68777", "ЗР(б) - 51", "ИСПТиК", 2], ["68753", "ИМК(б)з - 51", "ИСПТиК", 2], ["68707", "ПП(с) - 51", "ИСПТиК", 2], ["68775", "РСО(б) - 51", "ИСПТиК", 2], ["68733", "РСО(б)оз - 51", "ИСПТиК", 2], ["68776", "СКСТ(б) - 51", "ИСПТиК", 2], ["68957", "СКСТчу(б) - 52", "ИСПТиК", 2], ["68826", "СР(б) - 51", "ИСПТиК", 2], ["68752", "СР(б)з - 51", "ИСПТиК", 2], ["68768", "СР(м)з - 51", "ИСПТиК", 2], ["68750", "Т(б)з - 51", "ИСПТиК", 2], ["68378", "Ж(б) - 41", "ИСПТиК", 3], ["68433", "Ж(б)з - 41", "ИСПТиК", 3], ["68376", "ЗР(б) - 41", "ИСПТиК", 3], ["68485", "ИМК(б)з - 41", "ИСПТиК", 3], ["68326", "ПП(с) - 41", "ИСПТиК", 3], ["68377", "РСО(б) - 41", "ИСПТиК", 3], ["68389", "РСО(б)оз - 41", "ИСПТиК", 3], ["68379", "СКСТ(б) - 41", "ИСПТиК", 3], ["68374", "СР(б) - 41", "ИСПТиК", 3], ["68431", "СР(б)з - 41", "ИСПТиК", 3], ["68453", "СР(м)з - 41", "ИСПТиК", 3], ["68435", "Т(б)з - 41", "ИСПТиК", 3], ["66931", "Ж(б) - 31", "ИСПТиК", 4], ["66972", "Ж(б)з - 31", "ИСПТиК", 4], ["66929", "ЗР(б) - 31", "ИСПТиК", 4], ["66901", "ПП(с) - 31", "ИСПТиК", 4], ["66930", "РСО(б) - 31", "ИСПТиК", 4], ["66975", "РСО(б)оз - 31", "ИСПТиК", 4], ["68183", "РСОиэп(б)з - 31", "ИСПТиК", 4], ["68179", "РСОиэп(б)оз - 31", "ИСПТиК", 4], ["66932", "СКСТ(б) - 31", "ИСПТиК", 4], ["66927", "СР(б) - 31", "ИСПТиК", 4], ["66971", "СР(б)з - 31", "ИСПТиК", 4], ["66729", "ПП(с) - 21", "ИСПТиК", 5], ["66670", "РСО(б)оз - 21", "ИСПТиК", 5], ["68184", "РСОиэп(б)з - 21", "ИСПТиК", 5], ["68180", "РСОиэп(б)оз - 21", "ИСПТиК", 5], ["66671", "СКСТ(б) - 21", "ИСПТиК", 5], ["66787", "СР(б)з - 21", "ИСПТиК", 5], ["68995", "ГМУ(б) - 61", "ИЭУ", 1], ["69060", "ГМУ(м)оз - 61", "ИЭУ", 1], ["69121", "МБИчу(б) - 61", "ИЭУ", 1], ["69122", "ММ(б) - 61", "ИЭУ", 1], ["69059", "ММ(м) - 61", "ИЭУ", 1], ["69091", "ПИМЭ(б) - 61", "ИЭУ", 1], ["68973", "ПИЭ(б) - 61", "ИЭУ", 1], ["68988", "ПИЭ(б)з - 61", "ИЭУ", 1], ["69045", "ПИЭ(м) - 61", "ИЭУ", 1], ["69103", "СУЭК(с)з - 61", "ИЭУ", 1], ["69053", "ТД(с) - 61", "ИЭУ", 1], ["69211", "ТД(с) - 62", "ИЭУ", 1], ["69033", "УБ(б) - 61", "ИЭУ", 1], ["68997", "ФК(б) - 61", "ИЭУ", 1], ["68998", "ФК(б) - 62", "ИЭУ", 1], ["69099", "ФК(б)оз - 61", "ИЭУ", 1], ["69062", "ФК(м)з - 61", "ИЭУ", 1], ["69051", "ФТ(м) - 61", "ИЭУ", 1], ["68690", "ГМУ(б) - 51", "ИЭУ", 2], ["68734", "ГМУ(м)оз - 51", "ИЭУ", 2], ["69184", "ЛГчу(б) - 51", "ИЭУ", 2], ["68789", "МБИ(б) - 51", "ИЭУ", 2], ["68818", "МБИсвсху(б) - 51", "ИЭУ", 2], ["68819", "МБИсвсху(б) - 52", "ИЭУ", 2], ["68956", "МБИчу(б) - 51", "ИЭУ", 2], ["69216", "МБИчу(б) - 52", "ИЭУ", 2], ["68728", "ММ(м) - 51", "ИЭУ", 2], ["68684", "ПИЭ(б) - 51", "ИЭУ", 2], ["68685", "ПИЭ(б) - 52", "ИЭУ", 2], ["68744", "ПИЭ(б)з - 51", "ИЭУ", 2], ["68715", "ПИЭ(м) - 51", "ИЭУ", 2], ["68949", "СУЭК(с)з - 51", "ИЭУ", 2], ["68825", "СУЭК(с)зу - 51", "ИЭУ", 2], ["68806", "ТД(с) - 51", "ИЭУ", 2], ["68928", "ТД(с) - 52", "ИЭУ", 2], ["68793", "ТД(с)з - 51", "ИЭУ", 2], ["68953", "УАБСчу(б) - 51", "ИЭУ", 2], ["68778", "УБ(б) - 51", "ИЭУ", 2], ["68740", "УБ(б)оз - 51", "ИЭУ", 2], ["68771", "ФАНК(м)з - 51", "ИЭУ", 2], ["68691", "ФК(б) - 51", "ИЭУ", 2], ["68945", "ФК(б)оз - 51", "ИЭУ", 2], ["68813", "ФТ(м) - 51", "ИЭУ", 2], ["68705", "ЭБ(с) - 51", "ИЭУ", 2], ["68479", "ГМУ(б) - 41", "ИЭУ", 3], ["68482", "ГМУ(м)оз - 41", "ИЭУ", 3], ["68412", "МБИ(б) - 41", "ИЭУ", 3], ["68624", "МБИ(б) - 42", "ИЭУ", 3], ["68473", "МБИсвсху(б) - 41", "ИЭУ", 3], ["68474", "МБИсвсху(б) - 42", "ИЭУ", 3], ["68392", "ММ(м)оз - 41", "ИЭУ", 3], ["68491", "ПИ(б) - 41", "ИЭУ", 3], ["68372", "ПИЭ(б) - 41", "ИЭУ", 3], ["68426", "ПИЭ(б)з - 41", "ИЭУ", 3], ["68625", "СУЭК(с)з - 41", "ИЭУ", 3], ["68502", "СУЭК(с)зу - 41", "ИЭУ", 3], ["68492", "ТД(с) - 41", "ИЭУ", 3], ["68547", "ТД(с)з - 41", "ИЭУ", 3], ["68468", "УАБС(б) - 41", "ИЭУ", 3], ["68634", "УАБСшти(б) - 41", "ИЭУ", 3], ["68490", "УБ(б) - 41", "ИЭУ", 3], ["68546", "УБ(б)оз - 41", "ИЭУ", 3], ["68393", "УПЕ(м)оз - 41", "ИЭУ", 3], ["68422", "ФК(б) - 41", "ИЭУ", 3], ["68486", "ФК(м)з - 41", "ИЭУ", 3], ["68323", "ЭБ(с) - 41", "ИЭУ", 3], ["68088", "ГКУиэп(б) - 31", "ИЭУ", 4], ["66941", "МБИ(б) - 31", "ИЭУ", 4], ["68066", "МБИ(б) - 32", "ИЭУ", 4], ["68077", "МБИциря(б) - 31", "ИЭУ", 4], ["68247", "МБИциря(б) - 32", "ИЭУ", 4], ["68248", "МБИциря(б) - 33", "ИЭУ", 4], ["68249", "МБИциря(б) - 34", "ИЭУ", 4], ["68092", "МЭиэп(б) - 31", "ИЭУ", 4], ["68089", "ПИиэп(б) - 31", "ИЭУ", 4], ["66920", "ПИЭ(б) - 31", "ИЭУ", 4], ["66967", "ПИЭ(б)з - 31", "ИЭУ", 4], ["68115", "ТДиэп(с) - 31", "ИЭУ", 4], ["68224", "ТДиэп(с)з - 31", "ИЭУ", 4], ["68096", "ФКиэп(б) - 31", "ИЭУ", 4], ["68234", "ЭБиэп(с)з - 31", "ИЭУ", 4], ["66896", "ЭБ(с) - 31", "ИЭУ", 4], ["67001", "ЭП(б) - 31", "ИЭУ", 4], ["66785", "ПИЭ(б)з - 21", "ИЭУ", 5], ["68116", "ТДиэп(с) - 21", "ИЭУ", 5], ["68225", "ТДиэп(с)з - 21", "ИЭУ", 5], ["68232", "ТДиэп(с)зу - 11", "ИЭУ", 5], ["68112", "ЭБиэп(с) - 21", "ИЭУ", 5], ["68235", "ЭБиэп(с)з - 21", "ИЭУ", 5], ["66594", "ЭБ(с) - 21", "ИЭУ", 5], ["66595", "ЭБ(с) - 22", "ИЭУ", 5], ["68226", "ТДиэп(с)з - 11", "ИЭУ", 6], ["68243", "ЭБиэп(с)зу - 11", "ИЭУ", 6], ["68244", "ЭБиэп(с)зу - 12", "ИЭУ", 6], ["68278", "ЭБиэп(с)зу - 13", "ИЭУ", 6], ["69173", "ПВГ - 61", "ОМО", 1], ["69177", "ПВЭ - 61", "ОМО", 1], ["69179", "РЯ (А1-В1) - 61", "ОМО", 1], ["69178", "РЯ (А2-В1) - 61", "ОМО", 1], ["69180", "РЯ(В1-В2) - 61", "ОМО", 1], ["69134", "АД(а) - 61", "ПКВК", 1], ["69149", "ВИ(а) - 61", "ПКВК", 1], ["69141", "ГТ(а) - 61", "ПКВК", 1], ["69130", "ГЭ(а) - 61", "ПКВК", 1], ["69189", "Ж(а) - 61", "ПКВК", 1], ["69129", "ЗКМ(а) - 61", "ПКВК", 1], ["69136", "ИБ(а) - 61", "ПКВК", 1], ["69151", "ИДА(а) - 61", "ПКВК", 1], ["69127", "ИИ(а) - 61", "ПКВК", 1], ["69150", "ИК(а) - 61", "ПКВК", 1], ["69140", "ЛП(а) - 61", "ПКВК", 1], ["69144", "ЛПТ(а) - 61", "ПКВК", 1], ["69201", "М(а) - 61", "ПКВК", 1], ["69139", "ММ(а) - 61", "ПКВК", 1], ["69126", "ММП(а) - 61", "ПКВК", 1], ["69148", "ОИ(а) - 61", "ПКВК", 1], ["69200", "ОПИ(а) - 61", "ПКВК", 1], ["69146", "ОПЛ(а) - 61", "ПКВК", 1], ["69145", "ПН(а) - 61", "ПКВК", 1], ["69147", "ПП(а) - 61", "ПКВК", 1], ["69205", "РОЭ(а) - 61", "ПКВК", 1], ["69135", "САУ(а) - 61", "ПКВК", 1], ["69132", "СК(а) - 61", "ПКВК", 1], ["69133", "СМИ(а) - 61", "ПКВК", 1], ["69198", "ССИ(а) - 61", "ПКВК", 1], ["69204", "СУ(а) - 61", "ПКВК", 1], ["69131", "ТИА(а) - 61", "ПКВК", 1], ["69154", "ТЛП(а) - 61", "ПКВК", 1], ["69138", "ТМ(а) - 61", "ПКВК", 1], ["69199", "ТОВ(а) - 61", "ПКВК", 1], ["69202", "ТПО(а) - 61", "ПКВК", 1], ["69142", "ТС(а) - 61", "ПКВК", 1], ["69137", "ТТС(а) - 61", "ПКВК", 1], ["69125", "ТФ(а) - 61", "ПКВК", 1], ["69206", "УК(а) - 61", "ПКВК", 1], ["69203", "Ф(а) - 61", "ПКВК", 1], ["69143", "ЭАТ(а) - 61", "ПКВК", 1], ["69128", "ЭТН(а) - 61", "ПКВК", 1], ["68843", "АД(а) - 51", "ПКВК", 2], ["68839", "БТ(а) - 51", "ПКВК", 2], ["68926", "ВИ(а) - 51", "ПКВК", 2], ["68851", "ГТ(а) - 51", "ПКВК", 2], ["68913", "ГЯ(а) - 51", "ПКВК", 2], ["68847", "ИБ(а) - 51", "ПКВК", 2], ["68915", "ИДА(а) - 51", "ПКВК", 2], ["68904", "ИК(а) - 51", "ПКВК", 2], ["68845", "ИС(а) - 51", "ПКВК", 2], ["68849", "ЛП(а) - 51", "ПКВК", 2], ["68854", "ЛПТ(а) - 51", "ПКВК", 2], ["68902", "М(а) - 51", "ПКВК", 2], ["68850", "ММ(а) - 51", "ПКВК", 2], ["68908", "ОИ(а) - 51", "ПКВК", 2], ["68910", "ОПИ(а) - 51", "ПКВК", 2], ["68855", "ОПЛ(а) - 51", "ПКВК", 2], ["68890", "ПН(а) - 51", "ПКВК", 2], ["68856", "ПП(а) - 51", "ПКВК", 2], ["68912", "РЛ(а) - 51", "ПКВК", 2], ["68914", "РОЭ(а) - 51", "ПКВК", 2], ["68846", "САУ(а) - 51", "ПКВК", 2], ["68841", "СК(а) - 51", "ПКВК", 2], ["68842", "СМИ(а) - 51", "ПКВК", 2], ["68906", "ССИ(а) - 51", "ПКВК", 2], ["68907", "СУ(а) - 51", "ПКВК", 2], ["68844", "ТИА(а) - 51", "ПКВК", 2], ["68911", "ТОВ(а) - 51", "ПКВК", 2], ["68903", "ТПО(а) - 51", "ПКВК", 2], ["68852", "ТС(а) - 51", "ПКВК", 2], ["68960", "ТТС(а) - 51", "ПКВК", 2], ["68909", "ФА(а) - 51", "ПКВК", 2], ["68853", "ЭАТ(а) - 51", "ПКВК", 2], ["68840", "ЭТН(а) - 51", "ПКВК", 2], ["68493", "АД(а) - 41", "ПКВК", 3], ["68512", "БТ(а) - 41", "ПКВК", 3], ["68533", "ГТ(а) - 41", "ПКВК", 3], ["68541", "ЛПТ(а) - 41", "ПКВК", 3], ["68496", "ММ(а) - 41", "ПКВК", 3], ["68532", "ПП(а) - 41", "ПКВК", 3], ["68531", "СУ(а) - 41", "ПКВК", 3], ["68506", "ТМ(а) - 41", "ПКВК", 3], ["68500", "ТПО(а) - 41", "ПКВК", 3], ["68540", "ТС(а) - 41", "ПКВК", 3], ["68517", "ТФ(а) - 41", "ПКВК", 3], ["68497", "ЭАТ(а) - 41", "ПКВК", 3], ["68514", "ЭБН(а) - 41", "ПКВК", 3], ["68513", "ЭТН(а) - 41", "ПКВК", 3], ["69012", "ПОБГ(б)з - 61", "Пединститут", 1], ["69067", "ПОБО(м)з - 61", "Пединститут", 1], ["69010", "ПОБХ(б) - 61", "Пединститут", 1], ["69019", "ПОДЛ(б)з - 61", "Пединститут", 1], ["69065", "ПОДО(м)з - 61", "Пединститут", 1], ["69068", "ПОИИ(м)з - 61", "Пединститут", 1], ["69085", "ПОИМО(б) - 61", "Пединститут", 1], ["69020", "ПОИО(б) - 61", "Пединститут", 1], ["69021", "ПОИО(б)з - 61", "Пединститут", 1], ["69009", "ПОИФ(б) - 61", "Пединститут", 1], ["68999", "ПОМИ(б) - 61", "Пединститут", 1], ["69000", "ПОМИ(б)з - 61", "Пединститут", 1], ["69013", "ПОНОД(б) - 61", "Пединститут", 1], ["69015", "ПОНОД(б)з - 61", "Пединститут", 1], ["69066", "ПОНО(м)з - 61", "Пединститут", 1], ["69064", "ПОП(м)з - 61", "Пединститут", 1], ["69071", "ПОПО(м) - 61", "Пединститут", 1], ["69005", "ПОФК(б) - 61", "Пединститут", 1], ["69114", "ПОФК(б)з - 61", "Пединститут", 1], ["69070", "ПОФК(м) - 61", "Пединститут", 1], ["69027", "ППО(б) - 61", "Пединститут", 1], ["68996", "ПС(б) - 61", "Пединститут", 1], ["69082", "ПС(м)оз - 61", "Пединститут", 1], ["69026", "ПСП(б) - 61", "Пединститут", 1], ["69080", "ПСП(б)з - 61", "Пединститут", 1], ["69025", "СОЛ(б) - 61", "Пединститут", 1], ["69024", "СОО(б)з - 61", "Пединститут", 1], ["69069", "ТИИ(м) - 61", "Пединститут", 1], ["68706", "ИАТ(м) - 51", "Пединститут", 2], ["68745", "ПОБГ(б)з - 51", "Пединститут", 2], ["68763", "ПОБЖ(м)з - 51", "Пединститут", 2], ["68767", "ПОБО(м)з - 51", "Пединститут", 2], ["68673", "ПОБХ(б) - 51", "Пединститут", 2], ["68742", "ПОДЛ(б)з - 51", "Пединститут", 2], ["68761", "ПОДО(м)з - 51", "Пединститут", 2], ["68766", "ПОИИ(м)з - 51", "Пединститут", 2], ["68661", "ПОИО(б) - 51", "Пединститут", 2], ["68662", "ПОИО(б) - 52", "Пединститут", 2], ["68737", "ПОИО(б)з - 51", "Пединститут", 2], ["68674", "ПОИФ(б) - 51", "Пединститут", 2], ["68677", "ПОМИ(б) - 51", "Пединститут", 2], ["68746", "ПОМИ(б)з - 51", "Пединститут", 2], ["68672", "ПОНОД(б) - 51", "Пединститут", 2], ["68743", "ПОНОД(б)з - 51", "Пединститут", 2], ["68764", "ПОНО(м)з - 51", "Пединститут", 2], ["68762", "ПОП(м)з - 51", "Пединститут", 2], ["68730", "ПОПО(м) - 51", "Пединститут", 2], ["68814", "ПОТИ(б) - 51", "Пединститут", 2], ["68660", "ПОФК(б) - 51", "Пединститут", 2], ["68736", "ПОФК(б)з - 51", "Пединститут", 2], ["68731", "ПОФК(м) - 51", "Пединститут", 2], ["68689", "ППО(б) - 51", "Пединститут", 2], ["68755", "ППО(б)з - 51", "Пединститут", 2], ["68695", "ПС(б) - 51", "Пединститут", 2], ["68727", "ПС(м) - 51", "Пединститут", 2], ["68739", "ПС(м)оз - 51", "Пединститут", 2], ["68941", "ПС(м)оз - 52", "Пединститут", 2], ["68688", "ПСП(б) - 51", "Пединститут", 2], ["68756", "ПСП(б)з - 51", "Пединститут", 2], ["68681", "СОЛ(б) - 51", "Пединститут", 2], ["68942", "СОЛ(б) - 52", "Пединститут", 2], ["68747", "СОО(б)з - 51", "Пединститут", 2], ["68796", "ТИИ(м) - 51", "Пединститут", 2], ["68735", "УпО(м)оз - 51", "Пединститут", 2], ["68440", "ПОБГ(б)з - 41", "Пединститут", 3], ["68455", "ПОБО(м)з - 41", "Пединститут", 3], ["68384", "ПОБХ(б) - 41", "Пединститут", 3], ["68395", "ПОДЛ(б) - 41", "Пединститут", 3], ["68442", "ПОДЛ(б)з - 41", "Пединститут", 3], ["68460", "ПОДО(м)з - 41", "Пединститут", 3], ["68456", "ПОИИ(м)з - 41", "Пединститут", 3], ["68402", "ПОИО(б) - 41", "Пединститут", 3], ["68403", "ПОИО(б) - 42", "Пединститут", 3], ["68445", "ПОИО(б)з - 41", "Пединститут", 3], ["68458", "ПОМДО(м)з - 41", "Пединститут", 3], ["68382", "ПОМИ(б) - 41", "Пединститут", 3], ["68439", "ПОМИ(б)з - 41", "Пединститут", 3], ["68385", "ПОНОД(б) - 41", "Пединститут", 3], ["68441", "ПОНОД(б)з - 41", "Пединститут", 3], ["68459", "ПОП(м)з - 41", "Пединститут", 3], ["68404", "ПОФК(б) - 41", "Пединститут", 3], ["68446", "ПОФК(б)з - 41", "Пединститут", 3], ["68380", "ППО(б) - 41", "Пединститут", 3], ["68436", "ППО(б)з - 41", "Пединститут", 3], ["68373", "ПС(б) - 41", "Пединститут", 3], ["68391", "ПС(м)оз - 41", "Пединститут", 3], ["68437", "ПСП(б)з - 41", "Пединститут", 3], ["68381", "СОЛ(б) - 41", "Пединститут", 3], ["68438", "СОО(б)з - 41", "Пединститут", 3], ["68394", "УпО(м)оз - 41", "Пединститут", 3], ["67002", "ПОБГ(б)з - 31", "Пединститут", 4], ["66943", "ПОБХ(б) - 31", "Пединститут", 4], ["66951", "ПОДЛ(б) - 31", "Пединститут", 4], ["66973", "ПОДЛ(б)з - 31", "Пединститут", 4], ["66947", "ПОИО(б) - 31", "Пединститут", 4], ["68050", "ПОИО(б) - 32", "Пединститут", 4], ["67027", "ПОИО(б)з - 31", "Пединститут", 4], ["66945", "ПОИФ(б) - 31", "Пединститут", 4], ["66944", "ПОМИ(б) - 31", "Пединститут", 4], ["66983", "ПОМИ(б)з - 31", "Пединститут", 4], ["66952", "ПОНОД(б) - 31", "Пединститут", 4], ["67003", "ПОНОД(б)з - 31", "Пединститут", 4], ["66948", "ПОФК(б) - 31", "Пединститут", 4], ["67038", "ПОФК(б)з - 31", "Пединститут", 4], ["66942", "ППО(б) - 31", "Пединститут", 4], ["67026", "ППО(б)з - 31", "Пединститут", 4], ["68075", "ППО(б)з - 32", "Пединститут", 4], ["66926", "ПС(б) - 31", "Пединститут", 4], ["67014", "ПСП(б)з - 31", "Пединститут", 4], ["66957", "СОЛ(б) - 31", "Пединститут", 4], ["67044", "СОО(б)з - 31", "Пединститут", 4], ["66813", "ПОБГ(б)з - 21", "Пединститут", 5], ["66695", "ПОБХ(б) - 21", "Пединститут", 5], ["66706", "ПОДЛ(б) - 21", "Пединститут", 5], ["66794", "ПОДЛ(б)з - 21", "Пединститут", 5], ["66688", "ПОИО(б) - 21", "Пединститут", 5], ["66792", "ПОИО(б)з - 21", "Пединститут", 5], ["66694", "ПОИФ(б) - 21", "Пединститут", 5], ["66693", "ПОМИ(б) - 21", "Пединститут", 5], ["66793", "ПОМИ(б)з - 21", "Пединститут", 5], ["66704", "ПОНОЛ(б) - 21", "Пединститут", 5], ["66797", "ПОНОЛ(б)з - 21", "Пединститут", 5], ["66717", "ПОФК(б) - 21", "Пединститут", 5], ["66801", "ПОФК(б)з - 21", "Пединститут", 5], ["66878", "ППО(б)з - 21", "Пединститут", 5], ["66798", "ПСП(б)з - 21", "Пединститут", 5], ["66811", "СОО(б)з - 21", "Пединститут", 5], ["66432", "ПОБГ(б)з - 11", "Пединститут", 6], ["66420", "ПОДЛ(б)з - 11", "Пединститут", 6], ["66117", "ПОДЛ(б)з - 81", "Пединститут", 6], ["66418", "ПОИО(б)з - 11", "Пединститут", 6], ["66431", "ПОМИ(б)з - 11", "Пединститут", 6], ["66114", "ПОНОД(б)з - 81", "Пединститут", 6], ["66422", "ПОНОЛ(б)з - 11", "Пединститут", 6], ["66429", "ПОФК(б)з - 11", "Пединститут", 6], ["69164", "АБД(м) - 61", "ПОЛИТЕХ", 1], ["69076", "АКФС(б) - 61", "ПОЛИТЕХ", 1], ["68990", "АС(б)з - 61", "ПОЛИТЕХ", 1], ["69054", "В(с) - 61", "ПОЛИТЕХ", 1], ["69016", "ГД(с) - 61", "ПОЛИТЕХ", 1], ["69017", "ГД(с)з - 61", "ПОЛИТЕХ", 1], ["68977", "ЗЧС(б) - 61", "ПОЛИТЕХ", 1], ["69094", "ЗЧС(б)з - 61", "ПОЛИТЕХ", 1], ["69039", "ЗЧС(м) - 61", "ПОЛИТЕХ", 1], ["69168", "ИПМ(м) - 61", "ПОЛИТЕХ", 1], ["68971", "ИС(б) - 61", "ПОЛИТЕХ", 1], ["68970", "ИТД(б) - 61", "ПОЛИТЕХ", 1], ["69092", "КБП(с) - 61", "ПОЛИТЕХ", 1], ["69058", "КБТ(м) - 61", "ПОЛИТЕХ", 1], ["68992", "КСП(б) - 61", "ПОЛИТЕХ", 1], ["68969", "КСТ(б) - 61", "ПОЛИТЕХ", 1], ["69046", "КСТ(м) - 61", "ПОЛИТЕХ", 1], ["68994", "ЛИ(б) - 61", "ПОЛИТЕХ", 1], ["68989", "ЛТП(б) - 61", "ПОЛИТЕХ", 1], ["69097", "ЛТП(б)з - 61", "ПОЛИТЕХ", 1], ["69165", "МИТ(м) - 61", "ПОЛИТЕХ", 1], ["69055", "НТС(с)з - 61", "ПОЛИТЕХ", 1], ["68984", "ОНГ(б) - 61", "ПОЛИТЕХ", 1], ["69042", "ОНГ(м) - 61", "ПОЛИТЕХ", 1], ["69018", "ОПИ(с)з - 61", "ПОЛИТЕХ", 1], ["68979", "ПВ(б)оз - 61", "ПОЛИТЕХ", 1], ["68972", "ПИА(б) - 61", "ПОЛИТЕХ", 1], ["69043", "ПИИ(м) - 61", "ПОЛИТЕХ", 1], ["68982", "ПО(б) - 61", "ПОЛИТЕХ", 1], ["68983", "ПО(б) - 62", "ПОЛИТЕХ", 1], ["69098", "РБС(б)з - 61", "ПОЛИТЕХ", 1], ["69041", "РТК(м) - 61", "ПОЛИТЕХ", 1], ["69030", "СНК(б)з - 61", "ПОЛИТЕХ", 1], ["68991", "ТИН(б) - 61", "ПОЛИТЕХ", 1], ["68974", "ТОИП(б) - 61", "ПОЛИТЕХ", 1], ["69108", "ТОИП(б)з - 61", "ПОЛИТЕХ", 1], ["69208", "ТПЛА(с) - 61", "ПОЛИТЕХ", 1], ["68985", "ТПН(б) - 61", "ПОЛИТЕХ", 1], ["68993", "ТХОМ(б) - 61", "ПОЛИТЕХ", 1], ["69167", "УТС(м) - 61", "ПОЛИТЕХ", 1], ["69040", "ХТ(м) - 61", "ПОЛИТЕХ", 1], ["69056", "ЭАТ(м) - 61", "ПОЛИТЕХ", 1], ["69057", "ЭАТ(м)з - 61", "ПОЛИТЕХ", 1], ["68966", "ЭБЗ(б) - 61", "ПОЛИТЕХ", 1], ["68714", "АБД(м) - 51", "ПОЛИТЕХ", 2], ["68751", "АС(б)з - 51", "ПОЛИТЕХ", 2], ["68704", "В(с) - 51", "ПОЛИТЕХ", 2], ["68703", "ГД(с) - 51", "ПОЛИТЕХ", 2], ["68757", "ГД(с)з - 51", "ПОЛИТЕХ", 2], ["68696", "ЗЧС(б) - 51", "ПОЛИТЕХ", 2], ["68952", "ЗЧС(б) - 52", "ПОЛИТЕХ", 2], ["68792", "ЗЧС(б)з - 51", "ПОЛИТЕХ", 2], ["68721", "ЗЧС(м) - 51", "ПОЛИТЕХ", 2], ["68697", "ИНАГ(б) - 51", "ПОЛИТЕХ", 2], ["68955", "ИНАГ(б) - 52", "ПОЛИТЕХ", 2], ["68722", "ИПМ(м) - 51", "ПОЛИТЕХ", 2], ["68682", "ИС(б) - 51", "ПОЛИТЕХ", 2], ["68803", "ИСС(б) - 51", "ПОЛИТЕХ", 2], ["68658", "ИСФ(б) - 51", "ПОЛИТЕХ", 2], ["68680", "ИТД(б) - 51", "ПОЛИТЕХ", 2], ["68804", "ИУТС(б) - 51", "ПОЛИТЕХ", 2], ["68702", "КБ(с) - 51", "ПОЛИТЕХ", 2], ["68726", "КБТ(м) - 51", "ПОЛИТЕХ", 2], ["68769", "КБТ(м)з - 51", "ПОЛИТЕХ", 2], ["68795", "КСП(б) - 51", "ПОЛИТЕХ", 2], ["68679", "КСТ(б) - 51", "ПОЛИТЕХ", 2], ["68713", "КСТ(м) - 51", "ПОЛИТЕХ", 2], ["68698", "ЛИ(б) - 51", "ПОЛИТЕХ", 2], ["68950", "ЛИ(б) - 52", "ПОЛИТЕХ", 2], ["68701", "ЛТП(б) - 51", "ПОЛИТЕХ", 2], ["68951", "ЛТП(б) - 52", "ПОЛИТЕХ", 2], ["68749", "ЛТП(б)з - 51", "ПОЛИТЕХ", 2], ["68717", "МИТ(м) - 51", "ПОЛИТЕХ", 2], ["68760", "НТС(с)з - 51", "ПОЛИТЕХ", 2], ["68692", "ОНГ(б) - 51", "ПОЛИТЕХ", 2], ["68719", "ОНГ(м) - 51", "ПОЛИТЕХ", 2], ["68759", "ОПИ(с)з - 51", "ПОЛИТЕХ", 2], ["68812", "ПВ(б)оз - 51", "ПОЛИТЕХ", 2], ["68683", "ПИА(б) - 51", "ПОЛИТЕХ", 2], ["68716", "ПИИ(м) - 51", "ПОЛИТЕХ", 2], ["68686", "ПО(б) - 51", "ПОЛИТЕХ", 2], ["68687", "ПО(б) - 52", "ПОЛИТЕХ", 2], ["68865", "РТК(м) - 51", "ПОЛИТЕХ", 2], ["68754", "СНК(б)з - 51", "ПОЛИТЕХ", 2], ["68700", "ТИН(б) - 51", "ПОЛИТЕХ", 2], ["68694", "ТОИП(б) - 51", "ПОЛИТЕХ", 2], ["68954", "ТОИП(б) - 52", "ПОЛИТЕХ", 2], ["68919", "ТОИП(б)з - 51", "ПОЛИТЕХ", 2], ["68901", "ТПЛА(с) - 51", "ПОЛИТЕХ", 2], ["68693", "ТПН(б) - 51", "ПОЛИТЕХ", 2], ["68791", "ТПН(б)з - 51", "ПОЛИТЕХ", 2], ["68699", "ТХОМ(б) - 51", "ПОЛИТЕХ", 2], ["68725", "УТС(м) - 51", "ПОЛИТЕХ", 2], ["68708", "ФКС(м) - 51", "ПОЛИТЕХ", 2], ["68720", "ХТ(м) - 51", "ПОЛИТЕХ", 2], ["68723", "ЭАТ(м) - 51", "ПОЛИТЕХ", 2], ["68765", "ЭАТ(м)з - 51", "ПОЛИТЕХ", 2], ["68663", "ЭБЗ(б) - 51", "ПОЛИТЕХ", 2], ["68430", "АС(б)з - 41", "ПОЛИТЕХ", 3], ["68544", "ГД(с) - 41", "ПОЛИТЕХ", 3], ["68548", "ГД(с)з - 41", "ПОЛИТЕХ", 3], ["68318", "ЗЧС(б) - 41", "ПОЛИТЕХ", 3], ["68427", "ЗЧС(б)з - 41", "ПОЛИТЕХ", 3], ["68480", "ИНАГ(б) - 41", "ПОЛИТЕХ", 3], ["68370", "ИС(б) - 41", "ПОЛИТЕХ", 3], ["68364", "ИСФ(б) - 41", "ПОЛИТЕХ", 3], ["68478", "ИТД(б) - 41", "ПОЛИТЕХ", 3], ["68312", "ИУС(б) - 41", "ПОЛИТЕХ", 3], ["68640", "ИУС(б) - 42", "ПОЛИТЕХ", 3], ["68322", "КБ(с) - 41", "ПОЛИТЕХ", 3], ["68452", "КБТ(м)з - 41", "ПОЛИТЕХ", 3], ["68369", "КСТ(б) - 41", "ПОЛИТЕХ", 3], ["68420", "ЛИ(б) - 41", "ПОЛИТЕХ", 3], ["68639", "ЛИ(б) - 42", "ПОЛИТЕХ", 3], ["68319", "ЛТП(б) - 41", "ПОЛИТЕХ", 3], ["68428", "ЛТП(б)з - 41", "ПОЛИТЕХ", 3], ["68315", "МТС(б) - 41", "ПОЛИТЕХ", 3], ["68447", "НТС(с)з - 41", "ПОЛИТЕХ", 3], ["68316", "ОНГ(б) - 41", "ПОЛИТЕХ", 3], ["68550", "ОПИ(с)з - 41", "ПОЛИТЕХ", 3], ["68371", "ПИА(б) - 41", "ПОЛИТЕХ", 3], ["68363", "ПМ(б) - 41", "ПОЛИТЕХ", 3], ["68314", "ПО(б) - 41", "ПОЛИТЕХ", 3], ["68429", "СДМ(б)з - 41", "ПОЛИТЕХ", 3], ["68434", "СНК(б)з - 41", "ПОЛИТЕХ", 3], ["68477", "ТИН(б) - 41", "ПОЛИТЕХ", 3], ["68519", "ТОИП(б) - 41", "ПОЛИТЕХ", 3], ["68649", "ТОИП(б)з - 41", "ПОЛИТЕХ", 3], ["68622", "ТПЛА(с) - 41", "ПОЛИТЕХ", 3], ["68317", "ТПН(б) - 41", "ПОЛИТЕХ", 3], ["68463", "ТПН(б)з - 41", "ПОЛИТЕХ", 3], ["68311", "ТХОМ(б) - 41", "ПОЛИТЕХ", 3], ["68321", "ЦМК(б) - 41", "ПОЛИТЕХ", 3], ["68451", "ЭАТ(м)з - 41", "ПОЛИТЕХ", 3], ["68365", "ЭБЗ(б) - 41", "ПОЛИТЕХ", 3], ["66922", "ААХ(б) - 31", "ПОЛИТЕХ", 4], ["67045", "АС(б)з - 31", "ПОЛИТЕХ", 4], ["66898", "ГД(с) - 31", "ПОЛИТЕХ", 4], ["66999", "ГД(с)з - 31", "ПОЛИТЕХ", 4], ["66917", "ЗЧС(б) - 31", "ПОЛИТЕХ", 4], ["66968", "ЗЧС(б)з - 31", "ПОЛИТЕХ", 4], ["66937", "ИС(б) - 31", "ПОЛИТЕХ", 4], ["66886", "ИСФ(б) - 31", "ПОЛИТЕХ", 4], ["67023", "ИТД(б) - 31", "ПОЛИТЕХ", 4], ["66924", "ИУС(б) - 31", "ПОЛИТЕХ", 4], ["66895", "КБ(с) - 31", "ПОЛИТЕХ", 4], ["66936", "КСТ(б) - 31", "ПОЛИТЕХ", 4], ["66956", "ЛИ(б) - 31", "ПОЛИТЕХ", 4], ["66921", "ЛТП(б) - 31", "ПОЛИТЕХ", 4], ["66969", "ЛТП(б)з - 31", "ПОЛИТЕХ", 4], ["66918", "МТС(б) - 31", "ПОЛИТЕХ", 4], ["67063", "НТС(с)з - 31", "ПОЛИТЕХ", 4], ["66938", "ОНГ(б) - 31", "ПОЛИТЕХ", 4], ["67024", "ПИА(б) - 31", "ПОЛИТЕХ", 4], ["66885", "ПМ(б) - 31", "ПОЛИТЕХ", 4], ["66919", "ПО(б) - 31", "ПОЛИТЕХ", 4], ["66970", "СДМ(б)з - 31", "ПОЛИТЕХ", 4], ["66994", "СНК(б)з - 31", "ПОЛИТЕХ", 4], ["67115", "ТЛсау(б) - 31", "ПОЛИТЕХ", 4], ["69156", "ТЛсау(б) - 32", "ПОЛИТЕХ", 4], ["69157", "ТЛсау(б) - 33", "ПОЛИТЕХ", 4], ["68080", "ТОИПиэп(б) - 31", "ПОЛИТЕХ", 4], ["68145", "ТОИПиэп(б)з - 31", "ПОЛИТЕХ", 4], ["67050", "ТПН(б) - 31", "ПОЛИТЕХ", 4], ["67116", "ТПН(б)з - 31", "ПОЛИТЕХ", 4], ["66925", "ТХОМ(б) - 31", "ПОЛИТЕХ", 4], ["66923", "ЦМК(б) - 31", "ПОЛИТЕХ", 4], ["67040", "ЭБЗ(б) - 31", "ПОЛИТЕХ", 4], ["66784", "ААХ(б)з - 21", "ПОЛИТЕХ", 5], ["69159", "АС(б)з - 21", "ПОЛИТЕХ", 5], ["66687", "ГД(с) - 21", "ПОЛИТЕХ", 5], ["66760", "ГД(с)з - 21", "ПОЛИТЕХ", 5], ["66782", "ЗЧС(б)з - 21", "ПОЛИТЕХ", 5], ["66662", "КБ(с) - 21", "ПОЛИТЕХ", 5], ["66788", "ЛТП(б)з - 21", "ПОЛИТЕХ", 5], ["66686", "НТС(с) - 21", "ПОЛИТЕХ", 5], ["66790", "ОНГ(б)з - 21", "ПОЛИТЕХ", 5], ["66789", "СДМ(б)з - 21", "ПОЛИТЕХ", 5], ["66809", "СНК(б)з - 21", "ПОЛИТЕХ", 5], ["66864", "ТЛсау(б) - 21", "ПОЛИТЕХ", 5], ["68781", "ТЛсау(б) - 22", "ПОЛИТЕХ", 5], ["68782", "ТЛсау(б) - 23", "ПОЛИТЕХ", 5], ["68146", "ТОИПиэп(б)з - 21", "ПОЛИТЕХ", 5], ["66810", "УЭПС(б)з - 21", "ПОЛИТЕХ", 5], ["65575", "ГД(с) - 11", "ПОЛИТЕХ", 6], ["66561", "ГД(с)з - 11", "ПОЛИТЕХ", 6], ["65574", "КБ(с) - 11", "ПОЛИТЕХ", 6], ["69081", "ПОНБ(с) - 61", "ЮИ", 1], ["69034", "Ю(б) - 61", "ЮИ", 1], ["69035", "Ю(б) - 62", "ЮИ", 1], ["69078", "Ю(б)з - 61", "ЮИ", 1], ["69063", "Ю(м)з - 61", "ЮИ", 1], ["68874", "ГП(м) - 51", "ЮИ", 2], ["68802", "ПОНБ(с) - 51", "ЮИ", 2], ["68801", "Ю(б) - 51", "ЮИ", 2], ["68936", "Ю(б) - 52", "ЮИ", 2], ["68799", "Ю(б)з - 51", "ЮИ", 2], ["68821", "Ю(м)з - 51", "ЮИ", 2], ["68483", "ГП(м)з - 41", "ЮИ", 3], ["68324", "ПОНБ(с) - 41", "ЮИ", 3], ["68325", "ПОНБ(с) - 42", "ЮИ", 3], ["68375", "Ю(б) - 41", "ЮИ", 3], ["68619", "Ю(б) - 42", "ЮИ", 3], ["68432", "Ю(б)з - 41", "ЮИ", 3], ["68454", "Ю(м)з - 41", "ЮИ", 3], ["66897", "ПОНБ(с) - 31", "ЮИ", 4], ["66900", "ПОНБ(с) - 32", "ЮИ", 4], ["66928", "Ю(б) - 31", "ЮИ", 4], ["67046", "Ю(б)з - 31", "ЮИ", 4], ["68105", "Юиэп(б) - 31", "ЮИ", 4], ["68192", "Юиэп(б)оз - 31", "ЮИ", 4], ["66730", "ПОНБ(с) - 21", "ЮИ", 5], ["66731", "ПОНБ(с) - 22", "ЮИ", 5], ["66732", "Ю(б) - 21", "ЮИ", 5], ["68193", "Юиэп(б)оз - 21", "ЮИ", 5]];
@@ -1806,8 +1220,7 @@ export const OFFICIAL_GROUPS_CATALOG: StudentGroup[] = OFFICIAL_COMPACT_GROUPS.m
     ...meta,
     studentsCount: 25,
     headmanDemo: `ID группы на togudv.ru: ${id}`,
-    hasOfficialSnapshot: id === '68805',
-    isTestFixture: id === '66919' || id === '68375' || id === '69173',
+
   };
 });
 
@@ -1853,67 +1266,7 @@ const BASE_POB31_LESSONS: LessonItem[] = [
 
 const MIN_REFRESH_COOLDOWN_MS = 2500;
 
-// Получение расписания из источника и синхронизация с централизованной реляционной БД (SharedScheduleDB)
-export async function syncOfficialGroupScheduleWithDb(
-  groupId: string,
-  currentDb: SharedScheduleDatabaseState,
-  forceNetwork = false
-): Promise<{
-  nextDb: SharedScheduleDatabaseState;
-  syncLog: DbSyncLogRecord | null;
-  diffs: ScheduleDiffItem[];
-  fromCacheOnly: boolean;
-}> {
-  const prevSelected = selectGroupScheduleFromDb(currentDb, groupId);
 
-  // 1. Попытка обращения к серверному шлюзу /api/togu/groups/:id
-  if (forceNetwork || !OFFICIAL_SCHEDULES_HTML_SNAPSHOTS[groupId]) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3500);
-      const endpointUrl = ['/api/togu/groups', encodeURIComponent(groupId)].join('/');
-      const res = await fetch(endpointUrl, {
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      if (res.ok) {
-        const contentType = res.headers.get('content-type') || '';
-        if (contentType.includes('application/json')) {
-          const payload = await res.json();
-          if (payload && typeof payload.html === 'string') {
-            const parsed = parseOfficialScheduleHtml(payload.html, groupId, 'official_live');
-            parsed.fetchedAtIso = payload.fetchedAtIso || new Date().toISOString();
-            const diffs = prevSelected.meta ? diffSchedules(prevSelected.lessons, parsed.lessons) : [];
-            const { nextDb, syncLog } = syncGroupScheduleToDatabase(currentDb, parsed);
-            return { nextDb, syncLog, diffs, fromCacheOnly: false };
-          }
-        }
-      }
-    } catch {
-      // Серверный прокси недоступен в браузерной песочнице
-    }
-  }
-
-  // 2. Если есть встроенный HTML-снимок (68805 — реальный загруженный файл СУЗ(с) - 51; 66919, 68375, 69173 — тестовые HTML-макеты)
-  const snapshotHtml = OFFICIAL_SCHEDULES_HTML_SNAPSHOTS[groupId];
-  if (snapshotHtml) {
-    const kind: ParsedScheduleDocument['sourceKind'] =
-      groupId === '68805' ? 'official_snapshot' : 'test_html_fixture';
-    const parsed = parseOfficialScheduleHtml(snapshotHtml, groupId, kind);
-    const diffs = prevSelected.meta ? diffSchedules(prevSelected.lessons, parsed.lessons) : [];
-    const { nextDb, syncLog } = syncGroupScheduleToDatabase(currentDb, parsed);
-    return { nextDb, syncLog, diffs, fromCacheOnly: false };
-  }
-
-  // 3. Если в реляционной БД уже сохранено расписание этой группы (например, после импорта .html файла)
-  if (prevSelected.meta) {
-    return { nextDb: currentDb, syncLog: null, diffs: [], fromCacheOnly: true };
-  }
-
-  throw new Error(
-    `OFFICIAL_SOURCE_UNAVAILABLE: Прямой доступ к https://togudv.ru/rasp/groups/${groupId}/ ограничен политикой CORS/песочницы, а в локальной БД расписание для группы ID ${groupId} ещё не синхронизировано.`
-  );
-}
 
 // ============================================================================
 // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ДАТ И ВРЕМЕНИ
@@ -1948,13 +1301,21 @@ function getMondayOfWeek(date: Date): Date {
   return d;
 }
 
-function getAcademicWeekInfo(date: Date): { weekNumber: number; parity: WeekParity } {
+export function getAcademicWeekInfo(date: Date, anchor?: DbGroupSyncMeta): { weekNumber: number; parity: WeekParity } {
   const year = date.getMonth() >= 8 ? date.getFullYear() : date.getFullYear() - 1;
   const sept1 = new Date(year, 8, 1, 12, 0, 0);
   const mondaySept1 = getMondayOfWeek(sept1);
   const targetMonday = getMondayOfWeek(date);
   const diffDays = Math.round((targetMonday.getTime() - mondaySept1.getTime()) / (1000 * 60 * 60 * 24));
   const weekNumber = Math.max(1, Math.floor(diffDays / 7) + 1);
+  if (anchor?.sourceKind === 'official_live' && anchor.serverWeekLabel) {
+    const parts = new Intl.DateTimeFormat('sv-SE', {timeZone: KHABAROVSK_TIMEZONE})
+      .format(new Date(anchor.lastSyncedAtIso));
+    const verifiedDay = parseIsoDate(parts);
+    const delta = Math.round((targetMonday.getTime() - getMondayOfWeek(verifiedDay).getTime()) / 604800000);
+    const same = delta % 2 === 0;
+    return {weekNumber, parity: same === (anchor.serverWeekParity === 'odd') ? 'odd' : 'even'};
+  }
   const parity: WeekParity = weekNumber % 2 === 1 ? 'odd' : 'even';
   return { weekNumber, parity };
 }
@@ -2100,7 +1461,7 @@ export interface SyncResult {
 }
 
 const STORAGE_KEYS = {
-  SYNC_STATE_PREFIX: 'togu_sync_state_v4_',
+  SYNC_STATE_PREFIX: 'togu_sync_state_verified_',
   ERROR_LOGS: 'togu_sync_error_logs_v4',
   CHANGES_HISTORY: 'togu_sync_changes_history_v4',
 };
@@ -2254,6 +1615,17 @@ export function detectScheduleChanges(
       continue;
     }
 
+    if (prev.startTime !== nextSlot.startTime || prev.endTime !== nextSlot.endTime) {
+      const oldValue = prev.startTime + '–' + prev.endTime;
+      const newValue = nextSlot.startTime + '–' + nextSlot.endTime;
+      changes.push({
+        id: 'time_' + key + Date.now(), groupId, groupCode, changeType: 'rescheduled_time',
+        dayOfWeek: nextSlot.dayOfWeek, pairNumber: nextSlot.pairNumber,
+        weekParity: nextSlot.weekParity, subgroup: nextSlot.subgroup, subject: nextSlot.subject,
+        oldValue, newValue, severity: 'warning', detectedAtIso: nowIso,
+        description: nextSlot.subject + ' (' + dayName + ') ' + oldValue + ' → ' + newValue,
+      });
+    }
     if (prev.subject !== nextSlot.subject) {
       changes.push({
         id: `chg_subj_${groupId}_${key}_${Date.now()}`,
@@ -2519,7 +1891,7 @@ export class ToguScheduleSyncEngine {
       this.lastManualRefreshTimes.set(groupId, now);
     }
 
-    if (!forceManual) {
+    if (!forceManual && (!android || status.consecutiveErrors > 0) && (status.consecutiveErrors || currentDb.groupMeta[groupId])) {
       const evaluation = evaluateSyncNeed(status.lastCheckedIso, status.consecutiveErrors, now, this.config);
       if (!evaluation.needed) {
         return {
@@ -2531,7 +1903,7 @@ export class ToguScheduleSyncEngine {
           changes: [],
           statusState: {
             ...status,
-            state: status.isStale ? 'stale_offline' : 'up_to_date',
+            state: status.isStale ? 'stale_offline' : status.consecutiveErrors ? 'error' : 'up_to_date',
           },
         };
       }
@@ -2543,17 +1915,20 @@ export class ToguScheduleSyncEngine {
     try {
       const freshDoc = await fetchDocumentFn(groupId);
 
-      const prevContentHash = prevData.meta?.contentHash || status.contentHash;
+      const comparable = prevData.meta?.sourceKind === 'official_live' && prevData.meta.semester === freshDoc.semester;
+      const prevContentHash = comparable ? prevData.meta?.contentHash : null;
+      const verified = freshDoc.fetchedAtIso;
+      const verifiedLabel = formatKhabarovskDateTime(Date.parse(verified));
       const isHashIdentical = Boolean(prevContentHash && prevContentHash === freshDoc.contentHash);
 
-      const detectedChanges = detectScheduleChanges(prevData.lessons, freshDoc.lessons, groupId, groupCode);
+      const detectedChanges = comparable ? detectScheduleChanges(prevData.lessons, freshDoc.lessons, groupId, groupCode) : [];
 
-      if (isHashIdentical && detectedChanges.length === 0) {
+      if (isHashIdentical && verified === prevData.meta?.lastSyncedAtIso && detectedChanges.length === 0) {
         const updatedStatus: GroupSyncStatusState = {
           ...status,
           state: 'up_to_date',
-          lastSuccessfulSyncIso: nowIso,
-          lastSuccessfulSyncKhabarovsk: nowKhabarovsk,
+          lastSuccessfulSyncIso: verified,
+          lastSuccessfulSyncKhabarovsk: verifiedLabel,
           lastCheckedIso: nowIso,
           lastCheckedKhabarovsk: nowKhabarovsk,
           isStale: false,
@@ -2598,8 +1973,8 @@ export class ToguScheduleSyncEngine {
       const updatedStatus: GroupSyncStatusState = {
         ...status,
         state: 'changes_applied',
-        lastSuccessfulSyncIso: nowIso,
-        lastSuccessfulSyncKhabarovsk: nowKhabarovsk,
+        lastSuccessfulSyncIso: verified,
+        lastSuccessfulSyncKhabarovsk: verifiedLabel,
         lastCheckedIso: nowIso,
         lastCheckedKhabarovsk: nowKhabarovsk,
         isStale: false,
@@ -2625,6 +2000,7 @@ export class ToguScheduleSyncEngine {
         statusState: updatedStatus,
       };
     } catch (err) {
+      if (err instanceof Error && err.message === 'Группа изменилась') throw err;
       const errorMsg = err instanceof Error ? err.message : String(err);
       const isOffline = !navigator.onLine || errorMsg.includes('Failed to fetch') || errorMsg.includes('NetworkError');
       const is5xx = errorMsg.includes('500') || errorMsg.includes('502') || errorMsg.includes('503') || errorMsg.includes('504');
@@ -2643,7 +2019,7 @@ export class ToguScheduleSyncEngine {
         : is5xx
         ? 'Сервер расписания ТОГУ (togudv.ru) вернул ошибку или перегружен.'
         : isTimeout
-        ? 'Превышено время ожидания ответа от сервера ТОГУ (тайм-аут 4.5 сек).'
+        ? 'Превышено время ожидания ответа от сервера ТОГУ.'
         : 'Сайт ТОГУ временно недоступен или проводятся технические работы.';
 
       const consecutiveErrors = status.consecutiveErrors + 1;
@@ -2667,8 +2043,8 @@ export class ToguScheduleSyncEngine {
 
       const hasSavedVersion = Boolean(prevData.meta && prevData.lessons.length > 0);
       const staleWarning = hasSavedVersion
-        ? `Сервер ТОГУ временно недоступен. Отображается сохранённая версия от ${formatKhabarovskDateTime(Date.parse(status.lastSuccessfulSyncIso || prevData.meta?.lastSyncedAtIso || nowIso))}. Данные могут быть устаревшими.`
-        : `Сервер ТОГУ недоступен, а в локальной базе нет сохранённого расписания для группы ${groupCode}.`;
+        ? `Не удалось сверить расписание. Отображается сохранённая версия от ${formatKhabarovskDateTime(Date.parse(status.lastSuccessfulSyncIso || prevData.meta?.lastSyncedAtIso || nowIso))}. Данные могут быть устаревшими.`
+        : `Проверка не удалась, а в локальной базе нет сохранённого расписания для группы ${groupCode}.`;
 
       const updatedStatus: GroupSyncStatusState = {
         ...status,
@@ -2752,6 +2128,13 @@ export function getCurrentKhabarovskClock(nowMs = Date.now()): KhabarovskClockSt
     return { dateObj, isoDate, dayOfWeek, hours: hh, minutes: mm, minutesOfDay, timeHHMM };
   }
 }
+const catalogKey = 'togu_catalog_1';
+function cachedCatalog(): { items: StudentGroup[]; at: number } | null {
+  try {
+    const data = JSON.parse(localStorage.getItem(catalogKey) || 'null');
+    return Array.isArray(data?.items) && data.items.length && Number.isFinite(data.at) ? data : null;
+  } catch { return null; }
+}
 
 export default function App() {
   // Живые часы Хабаровска (обновляются каждые 30 секунд)
@@ -2766,7 +2149,7 @@ export default function App() {
   const realToday = khabarovskClock.dateObj;
   const realTodayIso = khabarovskClock.isoDate;
   const realTodayDow = khabarovskClock.dayOfWeek;
-  const realTodayAcademicInfo = useMemo(() => getAcademicWeekInfo(realToday), [realToday]);
+
 
   const defaultInitialDateIso = useMemo(() => {
     const dow = getDayOfWeek1to7(realToday);
@@ -2831,17 +2214,19 @@ export default function App() {
     sharedDbRef.current = sharedDb;
   }, [sharedDb]);
 
-  const [groupsCatalog, setGroupsCatalog] = useState<StudentGroup[]>(OFFICIAL_GROUPS_CATALOG);
+  const requestToken = useRef(0);
+  const [groupsCatalog, setGroupsCatalog] = useState<StudentGroup[]>(() => cachedCatalog()?.items ?? OFFICIAL_GROUPS_CATALOG);
+  const [catalogWarning, setCatalogWarning] = useState(() => cachedCatalog() ? '' : 'Загружается каталог ТОГУ. Пока показан встроенный список.');
   const [isLoadingSchedule, setIsLoadingSchedule] = useState<boolean>(false);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [scheduleDiffs, setScheduleDiffs] = useState<ScheduleDiffItem[]>([]);
   const [explicitDemoConfirmedForGroup, setExplicitDemoConfirmedForGroup] = useState<Record<string, boolean>>({});
   // Состояние автоматической синхронизации расписания с официальным источником ТОГУ (Этап 7)
   const [syncStatus, setSyncStatus] = useState<GroupSyncStatusState>(() =>
-    defaultToguSyncEngine.loadGroupSyncStatus('68805', 'СУЗ(с) - 51')
+    defaultToguSyncEngine.loadGroupSyncStatus(settings.selectedGroupId)
   );
   const [isSyncModalOpen, setIsSyncModalOpen] = useState<boolean>(false);
-  const [syncModalTab, setSyncModalTab] = useState<'status' | 'changes' | 'errors' | 'simulate'>('status');
+  const [syncModalTab, setSyncModalTab] = useState<'status' | 'changes' | 'errors' >('status');
 
   const lastFetchTimeRef = useRef<number>(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -2853,7 +2238,7 @@ export default function App() {
   const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(() => {
     try {
       const v = localStorage.getItem('togu_notif_enabled_v1');
-      return v !== null ? JSON.parse(v) : true;
+      return v !== null ? JSON.parse(v) : !android;
     } catch {
       return true;
     }
@@ -2879,8 +2264,14 @@ export default function App() {
   const prevNotifsRef = useRef<ScheduledLessonNotification[]>([]);
 
   const selectedDateObj = useMemo(() => parseIsoDate(selectedDateIso), [selectedDateIso]);
-  const academicInfo = useMemo(() => getAcademicWeekInfo(selectedDateObj), [selectedDateObj]);
+  const anchor = sharedDb.groupMeta[settings.selectedGroupId];
+  const weekFor = (date: Date) => getAcademicWeekInfo(date, anchor);
+  const academicInfo = weekFor(selectedDateObj);
+  const realTodayAcademicInfo = weekFor(realToday);
   const [weekViewParity, setWeekViewParity] = useState<WeekParity>(academicInfo.parity);
+  useEffect(() => {
+    if (settings.autoWeekParity) setWeekViewParity(academicInfo.parity);
+  }, [academicInfo.parity, settings.autoWeekParity, settings.selectedGroupId]);
   const [weekSelectedDay, setWeekSelectedDay] = useState<number>(() => (realTodayDow <= 6 ? realTodayDow : 1));
   const [weekDisplayMode, setWeekDisplayMode] = useState<'single' | 'grid'>('single');
   const [typeFilter, setTypeFilter] = useState<LessonType | 'all'>('all');
@@ -2913,7 +2304,7 @@ export default function App() {
   const activeGroup = useMemo(
     () =>
       groupsCatalog.find((g) => g.id === settings.selectedGroupId) ||
-      DEMO_GROUPS.find((g) => g.id === settings.selectedGroupId) ||
+      OFFICIAL_GROUPS_CATALOG.find(g => g.id === settings.selectedGroupId) ||
       groupsCatalog.find((g) => g.id === '68805') ||
       groupsCatalog[0],
     [groupsCatalog, settings.selectedGroupId]
@@ -2932,56 +2323,12 @@ export default function App() {
     setIsLoadingSchedule(true);
     setScheduleError(null);
 
-    const fetchDocument = async (gid: string): Promise<ParsedScheduleDocument> => {
-      // 1. Попытка запроса к шлюзу /api/togu/groups/:id
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 4500);
-        const res = await fetch(`/api/togu/groups/${encodeURIComponent(gid)}`, { signal: controller.signal });
-        clearTimeout(timer);
-        if (res.ok) {
-          const payload = await res.json();
-          if (payload && typeof payload.html === 'string') {
-            const parsed = parseOfficialScheduleHtml(payload.html, gid, 'official_live');
-            parsed.fetchedAtIso = payload.fetchedAtIso || new Date().toISOString();
-            return parsed;
-          }
-        }
-      } catch {
-        // Fallback
-      }
-
-      // 2. Официальный снимок 68805 или макет
-      const snapshotHtml = OFFICIAL_SCHEDULES_HTML_SNAPSHOTS[gid];
-      if (snapshotHtml) {
-        const kind: ParsedScheduleDocument['sourceKind'] =
-          gid === '68805' ? 'official_snapshot' : 'test_html_fixture';
-        return parseOfficialScheduleHtml(snapshotHtml, gid, kind);
-      }
-
-      // 3. Данные из локальной БД
-      const inDb = selectGroupScheduleFromDb(sharedDbRef.current, gid);
-      if (inDb.meta) {
-        return {
-          groupId: gid,
-          groupCode: inDb.meta.groupCode,
-          semester: inDb.meta.semester,
-          serverDateText: inDb.meta.serverDateText,
-          serverWeekParity: inDb.meta.serverWeekParity,
-          serverWeekLabel: inDb.meta.serverWeekLabel,
-          examsUrl: inDb.meta.examsUrl,
-          sourceKind: inDb.meta.sourceKind,
-          sourceUrl: inDb.meta.sourceUrl,
-          contentHash: inDb.meta.contentHash,
-          fetchedAtIso: new Date().toISOString(),
-          lessons: inDb.lessons,
-          calendarEvents: inDb.calendarEvents,
-        };
-      }
-
-      throw new Error(
-        `OFFICIAL_SOURCE_UNAVAILABLE: Сервер расписания ТОГУ (togudv.ru/rasp/groups/${gid}/) временно недоступен или ограничен политикой песочницы.`
-      );
+    const token = ++requestToken.current;
+    const before = sharedDbRef.current;
+    const fetchDocument = async () => {
+      const doc = await portal.schedule(activeGroup, forceManual);
+      if (token !== requestToken.current || sharedDbRef.current !== before) throw new Error('Группа изменилась');
+      return doc;
     };
 
     try {
@@ -2994,7 +2341,7 @@ export default function App() {
         notificationParams: {
           targetIsoDate: selectedDateIso,
           targetWeekParity: weekViewParity,
-          simulatedMinutesOfDay: 610,
+          simulatedMinutesOfDay: khabarovskClock.minutesOfDay,
           selectedSubgroup: settings.subgroup,
           notificationsEnabled,
           leadMinutes: notificationLeadMinutes,
@@ -3003,9 +2350,11 @@ export default function App() {
         },
       });
 
+      if (token !== requestToken.current) return;
       setSyncStatus(result.statusState);
 
       if (result.updatedDb) {
+        sharedDbRef.current = result.nextDb;
         setSharedDb(result.nextDb);
       }
 
@@ -3013,227 +2362,71 @@ export default function App() {
         showToast(result.message);
       } else if (result.outcome === 'cache_hit_valid') {
         if (forceManual) showToast(result.message);
+        if (result.statusState.staleWarning && !result.statusState.isStale) setScheduleError(result.statusState.staleWarning);
       } else if (result.outcome === 'no_changes') {
-        if (forceManual) showToast('Расписание сверено: изменений нет (хэш совпадает)');
-      } else if (result.outcome === 'changes_applied') {
-        showToast(`Синхронизация: обнаружено ${result.changes.length} изм. Уведомления обновлены.`);
+        if (forceManual) showToast('В доступной версии изменений нет');
+      } else if (result.outcome === 'changes_applied' && result.changes.length) {
+        showToast(`Синхронизация: обнаружено ${result.changes.length} изм.`);
       } else if (result.outcome === 'source_unavailable_fallback') {
-        setScheduleError(result.message);
-        showToast('Сервер ТОГУ недоступен. Показана сохранённая копия.');
+        setScheduleError(result.statusState.isStale ? null : result.message);
+        showToast(result.message);
       }
     } catch (err) {
+      if (token !== requestToken.current) return;
       const msg = err instanceof Error ? err.message : String(err);
       setScheduleError(msg);
     } finally {
-      setIsLoadingSchedule(false);
-    }
-  };
-
-  // Интерактивный симулятор 5 сценариев синхронизации прямо в интерфейсе (Этап 7)
-  const handleSimulateSyncScenario = (
-    scenario: 'new_lesson' | 'cancel_lesson' | 'reschedule' | 'offline_error' | 'resync_recover'
-  ) => {
-    const curData = selectGroupScheduleFromDb(sharedDbRef.current, activeGroup.id);
-    const nowIso = new Date().toISOString();
-
-    if (scenario === 'new_lesson') {
-      const newLessonSlot: ParsedLessonSlot = {
-        id: `sim_new_${Date.now()}`,
-        dayOfWeek: 1,
-        pairNumber: 3,
-        startTime: '11:50',
-        endTime: '13:20',
-        subject: 'Автоматизация расчёта строительных конструкций',
-        type: 'lab',
-        eventTypeShort: 'лаб.',
-        eventTypeFull: 'лабораторная работа',
-        room: '402л',
-        building: 'Главный корпус',
-        teacher: 'Ковалёв Н. Д.',
-        teacherTitle: 'доцент',
-        teacherUrl: '',
-        roomUrl: '',
-        subgroup: 'all',
-        weekParity: 'both',
-        dateRange: '01.09.2026 - 15.01.2027',
-        isOnline: false,
-      };
-      const simulatedDoc: ParsedScheduleDocument = {
-        groupId: activeGroup.id,
-        groupCode: activeGroup.code,
-        semester: '2026 - 2027 учебный год, осенний семестр',
-        serverDateText: '19 октября, понедельник',
-        serverWeekParity: 'odd',
-        serverWeekLabel: 'неделя по числителю',
-        examsUrl: `/exams/${activeGroup.id}/`,
-        sourceKind: 'official_snapshot',
-        sourceUrl: `https://togudv.ru/rasp/groups/${activeGroup.id}/`,
-        contentHash: `hash_sim_new_${Date.now()}`,
-        fetchedAtIso: nowIso,
-        lessons: [...curData.lessons, newLessonSlot],
-        calendarEvents: curData.calendarEvents,
-      };
-      const { nextDb } = syncGroupScheduleToDatabase(sharedDbRef.current, simulatedDoc);
-      setSharedDb(nextDb);
-      const changes = [
-        {
-          id: `sim_chg_${Date.now()}`,
-          groupId: activeGroup.id,
-          groupCode: activeGroup.code,
-          changeType: 'new_lesson' as const,
-          dayOfWeek: 1,
-          pairNumber: 3,
-          weekParity: 'both' as const,
-          subgroup: 'all' as const,
-          subject: 'Автоматизация расчёта строительных конструкций',
-          description: 'Новое занятие в понедельник: 3-я пара (11:50–13:20) — «Автоматизация расчёта строительных конструкций», ауд. 402л',
-          severity: 'info' as const,
-          detectedAtIso: nowIso,
-        },
-      ];
-      defaultToguSyncEngine.recordScheduleChanges(changes);
-      setSyncStatus((prev) => ({
-        ...prev,
-        state: 'changes_applied',
-        recentChanges: [...changes, ...prev.recentChanges],
-        lastSuccessfulSyncIso: nowIso,
-        lastSuccessfulSyncKhabarovsk: `${new Date().toLocaleTimeString('ru-RU')} (ХБР, UTC+10)`,
-      }));
-      showToast('Тест 1: Новое занятие добавлено в расписание и базу!');
-    } else if (scenario === 'cancel_lesson') {
-      const filteredLessons = curData.lessons.filter((l) => l.pairNumber !== 1);
-      const simulatedDoc: ParsedScheduleDocument = {
-        groupId: activeGroup.id,
-        groupCode: activeGroup.code,
-        semester: '2026 - 2027 учебный год, осенний семестр',
-        serverDateText: '19 октября, понедельник',
-        serverWeekParity: 'odd',
-        serverWeekLabel: 'неделя по числителю',
-        examsUrl: `/exams/${activeGroup.id}/`,
-        sourceKind: 'official_snapshot',
-        sourceUrl: `https://togudv.ru/rasp/groups/${activeGroup.id}/`,
-        contentHash: `hash_sim_cancel_${Date.now()}`,
-        fetchedAtIso: nowIso,
-        lessons: filteredLessons,
-        calendarEvents: curData.calendarEvents,
-      };
-      const { nextDb } = syncGroupScheduleToDatabase(sharedDbRef.current, simulatedDoc);
-      setSharedDb(nextDb);
-      const changes = [
-        {
-          id: `sim_chg_${Date.now()}`,
-          groupId: activeGroup.id,
-          groupCode: activeGroup.code,
-          changeType: 'cancelled_lesson' as const,
-          dayOfWeek: 1,
-          pairNumber: 1,
-          weekParity: 'both' as const,
-          subgroup: 'all' as const,
-          subject: 'Информационные технологии в строительстве',
-          description: 'Отмена пары в понедельник: 1-я пара (08:30–10:00) снята с расписания',
-          severity: 'alert' as const,
-          detectedAtIso: nowIso,
-        },
-      ];
-      defaultToguSyncEngine.recordScheduleChanges(changes);
-      setSyncStatus((prev) => ({
-        ...prev,
-        state: 'changes_applied',
-        recentChanges: [...changes, ...prev.recentChanges],
-        lastSuccessfulSyncIso: nowIso,
-      }));
-      showToast('Тест 2: Зафиксирована отмена пары, слот снят!');
-    } else if (scenario === 'reschedule') {
-      const modifiedLessons = curData.lessons.map((l) => {
-        if (l.pairNumber === 2) {
-          return { ...l, room: '504с (Главный)', teacher: 'Николаев С. П.' };
-        }
-        return l;
-      });
-      const simulatedDoc: ParsedScheduleDocument = {
-        groupId: activeGroup.id,
-        groupCode: activeGroup.code,
-        semester: '2026 - 2027 учебный год, осенний семестр',
-        serverDateText: '19 октября, понедельник',
-        serverWeekParity: 'odd',
-        serverWeekLabel: 'неделя по числителю',
-        examsUrl: `/exams/${activeGroup.id}/`,
-        sourceKind: 'official_snapshot',
-        sourceUrl: `https://togudv.ru/rasp/groups/${activeGroup.id}/`,
-        contentHash: `hash_sim_resched_${Date.now()}`,
-        fetchedAtIso: nowIso,
-        lessons: modifiedLessons,
-        calendarEvents: curData.calendarEvents,
-      };
-      const { nextDb } = syncGroupScheduleToDatabase(sharedDbRef.current, simulatedDoc);
-      setSharedDb(nextDb);
-      const changes = [
-        {
-          id: `sim_chg_${Date.now()}`,
-          groupId: activeGroup.id,
-          groupCode: activeGroup.code,
-          changeType: 'rescheduled_room' as const,
-          dayOfWeek: 1,
-          pairNumber: 2,
-          weekParity: 'both' as const,
-          subgroup: 'all' as const,
-          subject: 'Современные строительные материалы',
-          description: 'Перенос аудитории: 2-я пара перенесена в ауд. 504с, преп. Николаев С. П.',
-          severity: 'warning' as const,
-          detectedAtIso: nowIso,
-        },
-      ];
-      defaultToguSyncEngine.recordScheduleChanges(changes);
-      setSyncStatus((prev) => ({
-        ...prev,
-        state: 'changes_applied',
-        recentChanges: [...changes, ...prev.recentChanges],
-        lastSuccessfulSyncIso: nowIso,
-      }));
-      showToast('Тест 3: Зафиксирован перенос аудитории и замена преподавателя!');
-    } else if (scenario === 'offline_error') {
-      const errRecord: SyncErrorRecord = {
-        id: `sim_err_${Date.now()}`,
-        groupId: activeGroup.id,
-        groupCode: activeGroup.code,
-        timestampIso: nowIso,
-        timestampKhabarovsk: `${new Date().toLocaleTimeString('ru-RU')} (ХБР, UTC+10)`,
-        errorKind: 'HTTP_5XX',
-        httpStatus: 503,
-        message: 'HTTP 503 Service Unavailable: Сервер ТОГУ временно перегружен',
-        userFriendlyHint: 'Сервер расписания ТОГУ (togudv.ru) вернул ошибку 503. Задействован сохранённый кэш.',
-        attemptCount: 1,
-        nextAllowedRetryIso: new Date(Date.now() + 30000).toISOString(),
-      };
-      defaultToguSyncEngine.logSyncError(errRecord);
-      setSyncStatus((prev) => ({
-        ...prev,
-        state: 'stale_offline',
-        isStale: true,
-        staleWarning: `Сервер ТОГУ временно недоступен (HTTP 503). Отображается сохранённая копия от ${prev.lastSuccessfulSyncKhabarovsk || 'сегодня'}. Данные могут быть устаревшими.`,
-        errorLogs: [errRecord, ...prev.errorLogs],
-      }));
-      setScheduleError(
-        'Сервер ТОГУ временно недоступен (HTTP 503). Отображается сохранённая версия расписания.'
-      );
-      showToast('Тест 4: Сбой сервера ТОГУ (503). Включен офлайн-кэш и предупреждение!');
-    } else if (scenario === 'resync_recover') {
-      loadGroupSchedule(activeGroup.id, true);
-      setScheduleError(null);
-      setSyncStatus((prev) => ({
-        ...prev,
-        state: 'up_to_date',
-        isStale: false,
-        staleWarning: null,
-        consecutiveErrors: 0,
-      }));
-      showToast('Тест 5: Связь с сервером восстановлена, предупреждение снято!');
+      if (token === requestToken.current) setIsLoadingSchedule(false);
     }
   };
 
   useEffect(() => {
-    loadGroupSchedule(activeGroup.id, false);
-  }, [activeGroup.id]);
+    let mounted = true;
+    const refresh = async () => {
+      if (document.hidden) return;
+      const saved = cachedCatalog();
+      if (saved && Date.now() - saved.at < 12 * 3600000) return;
+      try {
+        const {groups, at} = await portal.catalog();
+        if (!mounted) return;
+        const items = groups.map(g => ({ ...g, studentsCount: 0, headmanDemo: '' }));
+        localStorage.setItem(catalogKey, JSON.stringify({items, at}));
+        setGroupsCatalog(items);
+        setCatalogWarning('');
+      } catch {
+        if (mounted) setCatalogWarning(saved ? 'Каталог не обновлён. Показана сохранённая копия.' : 'Список групп встроенный. Нет связи с каталогом ТОГУ.');
+      }
+    };
+    void refresh();
+    const timer = setInterval(refresh, 3600000);
+    window.addEventListener('online', refresh);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+      window.removeEventListener('online', refresh);
+    };
+  }, []);
+
+  useEffect(() => {
+    void watchGroup(activeGroup, notificationsEnabled).catch(() => showToast('Не удалось включить фоновую проверку'));
+  }, [activeGroup.id, activeGroup.code, notificationsEnabled]);
+
+  useEffect(() => {
+    setSyncStatus(defaultToguSyncEngine.loadGroupSyncStatus(activeGroup.id, activeGroup.code));
+    const refresh = () => {
+      if (!document.hidden) void loadGroupSchedule(activeGroup.id);
+    };
+    refresh();
+    const timer = setInterval(refresh, 5 * 60000);
+    window.addEventListener('online', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      ++requestToken.current;
+      clearInterval(timer);
+      window.removeEventListener('online', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [activeGroup.id, activeGroup.code]);
 
   // Обработка импорта .html файла в централизованную реляционную БД
   const handleHtmlFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -3246,17 +2439,24 @@ export default function App() {
         const htmlContent = String(reader.result || '');
         if (htmlContent.includes('rasp-group-list') && htmlContent.includes('inst_name')) {
           const parsedGroups = parseOfficialGroupsHtml(htmlContent);
+          setCatalogWarning('Каталог импортирован вручную.');
           setGroupsCatalog(
             parsedGroups.map((g) => ({
               ...g,
               studentsCount: 25,
               headmanDemo: `ID группы на togudv.ru: ${g.id}`,
-              hasOfficialSnapshot: Boolean(OFFICIAL_SCHEDULES_HTML_SNAPSHOTS[g.id]),
+
             }))
           );
           showToast(`В каталог загружено ${parsedGroups.length} групп ТОГУ!`);
         } else {
           const parsedDoc = parseOfficialScheduleHtml(htmlContent, activeGroup.id, 'user_imported_html');
+          if (parsedDoc.groupId !== activeGroup.id || !parsedDoc.lessons.length ||
+              parsedDoc.groupCode.replace(/\s/g,'') !== activeGroup.code.replace(/\s/g,'')) {
+            throw new Error('Проверьте выбранную группу и содержимое файла');
+          }
+          ++requestToken.current;
+          setIsLoadingSchedule(false);
           const { nextDb, syncLog } = syncGroupScheduleToDatabase(sharedDbRef.current, parsedDoc);
           setSharedDb(nextDb);
           setScheduleError(null);
@@ -3399,14 +2599,22 @@ export default function App() {
     showToast(`Интервал уведомлений изменён: за ${mins} минут до начала пары (ХБР, UTC+10)`);
   };
 
-  const toggleNotificationsMaster = (nextVal: boolean) => {
+  const toggleNotificationsMaster = async (nextVal: boolean) => {
+    if (android && nextVal) {
+      try {
+        if ((await LocalNotifications.requestPermissions()).display !== 'granted') {
+          showToast('Разрешите уведомления в настройках Android');
+          return;
+        }
+      } catch { showToast('Не удалось запросить разрешение'); return; }
+    }
     setNotificationsEnabled(nextVal);
     try {
       localStorage.setItem('togu_notif_enabled_v1', JSON.stringify(nextVal));
     } catch {}
     showToast(
       nextVal
-        ? `Локальные уведомления включены (интервал: за ${notificationLeadMinutes} мин)`
+        ? `Уведомления об обновлении расписания включены`
         : 'Все запланированные уведомления о парах отключены и сняты с очереди'
     );
   };
@@ -3419,10 +2627,10 @@ export default function App() {
       const iso = getIsoDateString(d);
       const dow = i + 1;
       const dayMeta = DAYS_OF_WEEK[i];
-      const { parity } = getAcademicWeekInfo(d);
+      const { parity } = weekFor(d);
       const count = groupLessons.filter(
         (l) =>
-          l.dayOfWeek === dow &&
+          l.dayOfWeek === dow && (!l.dateFrom || iso >= l.dateFrom) && (!l.dateTo || iso <= l.dateTo) &&
           (l.weekParity === 'both' || l.weekParity === parity) &&
           (settings.subgroup === 'all' || l.subgroup === 'all' || l.subgroup === settings.subgroup)
       ).length;
@@ -3443,10 +2651,10 @@ export default function App() {
 
   const lessonsForSelectedDate = useMemo(() => {
     const dow = getDayOfWeek1to7(selectedDateObj);
-    const { parity } = getAcademicWeekInfo(selectedDateObj);
+    const { parity } = academicInfo;
     return groupLessons
       .filter((l) => {
-        if (l.dayOfWeek !== dow) return false;
+        if (l.dayOfWeek !== dow || (l.dateFrom && selectedDateIso < l.dateFrom) || (l.dateTo && selectedDateIso > l.dateTo)) return false;
         if (l.weekParity !== 'both' && l.weekParity !== parity) return false;
         if (settings.subgroup !== 'all' && l.subgroup !== 'all' && l.subgroup !== settings.subgroup) return false;
         if (typeFilter !== 'all' && l.type !== typeFilter) return false;
@@ -3456,9 +2664,12 @@ export default function App() {
   }, [groupLessons, selectedDateObj, settings.subgroup, typeFilter]);
 
   const getLessonsForWeekday = (dayOfWeek: number, parity: WeekParity) => {
+    const day = getMondayOfWeek(selectedDateObj);
+    day.setDate(day.getDate() + dayOfWeek - 1 + (parity === academicInfo.parity ? 0 : 7));
+    const iso = getIsoDateString(day);
     return groupLessons
       .filter((l) => {
-        if (l.dayOfWeek !== dayOfWeek) return false;
+        if (l.dayOfWeek !== dayOfWeek || (l.dateFrom && iso < l.dateFrom) || (l.dateTo && iso > l.dateTo)) return false;
         if (l.weekParity !== 'both' && l.weekParity !== parity) return false;
         if (settings.subgroup !== 'all' && l.subgroup !== 'all' && l.subgroup !== settings.subgroup) return false;
         if (typeFilter !== 'all' && l.type !== typeFilter) return false;
@@ -4245,6 +3456,12 @@ export default function App() {
 
         {/* Основной контент вкладок */}
         <main className="flex-1 px-4 sm:px-6 py-5 max-w-5xl w-full mx-auto space-y-6">
+          {scheduleMeta && (
+            <p className={`text-xs ${textMuted}`}>
+              {scheduleMeta.sourceKind === 'official_live' ? 'Проверено у ТОГУ ' : 'Ручной импорт '}
+              {formatKhabarovskDateTime(Date.parse(scheduleMeta.lastSyncedAtIso))}
+            </p>
+          )}
           {isLoadingSchedule && (
             <div className={`p-8 rounded-2xl border text-center space-y-3 ${bgSurface}`}>
               <RefreshCw className={`w-8 h-8 mx-auto animate-spin ${accentClasses.text}`} />
@@ -4286,7 +3503,7 @@ export default function App() {
                   className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border ${accentClasses.soft}`}
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Открыть СУЗ(с) - 51 (Официальный снимок 68805)</span>
+                  <span>Открыть СУЗ(с) - 51</span>
                 </button>
                 <button
                   type="button"
@@ -4941,7 +4158,7 @@ export default function App() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {INSTITUTES.slice(0, 10).map((inst) => (
+                  {[INSTITUTES[0], ...Array.from(new Set(groupsCatalog.map(g => g.instituteShort)), short => ({id: short, short}))].map((inst) => (
                     <button
                       key={inst.id}
                       type="button"
@@ -4958,8 +4175,9 @@ export default function App() {
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap pt-1">
+                  {catalogWarning && <p className={textMuted}>{catalogWarning}</p>}
                   <span className={`text-xs ${textMuted}`}>Курс обучения:</span>
-                  {(['all', 1, 2, 3, 4, 5, 6] as const).map((c) => (
+                  {(['all', ...Array.from(new Set(groupsCatalog.map(g => g.course))).sort((a,b) => a-b)] as const).map((c) => (
                     <button
                       key={String(c)}
                       type="button"
@@ -5578,8 +4796,8 @@ export default function App() {
                     Группа <strong>{scheduleMeta.groupCode}</strong> (ID {scheduleMeta.groupId}) •{' '}
                     {scheduleMeta.semester} • Посл. синхр.:{' '}
                     <strong className="font-mono">{formatDateTimeRu(scheduleMeta.lastSyncedAtIso)}</strong>
-                    {' '}• Посл. проверка:{' '}
-                    <strong className="font-mono">{syncStatus.lastCheckedKhabarovsk || 'Только что'}</strong>
+                    {' '}• Посл. попытка:{' '}
+                    <strong className="font-mono">{syncStatus.lastCheckedKhabarovsk || '—'}</strong>
                   </>
                 ) : (
                   <>Группа {activeGroup.code} (ID {activeGroup.id})</>
@@ -5907,7 +5125,7 @@ export default function App() {
                 onClick={() => setSyncModalTab('status')}
                 className={`py-2.5 px-3 border-b-2 transition-colors whitespace-nowrap ${
                   syncModalTab === 'status'
-                    ? `${accentClasses.border} ${accentClasses.text}`
+                    ? `${accentClasses.text}`
                     : 'border-transparent opacity-70 hover:opacity-100'
                 }`}
               >
@@ -5918,7 +5136,7 @@ export default function App() {
                 onClick={() => setSyncModalTab('changes')}
                 className={`py-2.5 px-3 border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 ${
                   syncModalTab === 'changes'
-                    ? `${accentClasses.border} ${accentClasses.text}`
+                    ? `${accentClasses.text}`
                     : 'border-transparent opacity-70 hover:opacity-100'
                 }`}
               >
@@ -5934,7 +5152,7 @@ export default function App() {
                 onClick={() => setSyncModalTab('errors')}
                 className={`py-2.5 px-3 border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 ${
                   syncModalTab === 'errors'
-                    ? `${accentClasses.border} ${accentClasses.text}`
+                    ? `${accentClasses.text}`
                     : 'border-transparent opacity-70 hover:opacity-100'
                 }`}
               >
@@ -5944,18 +5162,6 @@ export default function App() {
                     {syncStatus.errorLogs.length}
                   </span>
                 )}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSyncModalTab('simulate')}
-                className={`py-2.5 px-3 border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 ${
-                  syncModalTab === 'simulate'
-                    ? `${accentClasses.border} text-amber-400 border-amber-400`
-                    : 'border-transparent opacity-70 hover:opacity-100 text-amber-300/80'
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>🧪 Тест 5 сценариев</span>
               </button>
             </div>
 
@@ -5974,7 +5180,7 @@ export default function App() {
                         </span>
                       ) : (
                         <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                          ✔ Данные актуальны
+                          {syncStatus.lastSuccessfulSyncKhabarovsk ? 'Сверено ' + syncStatus.lastSuccessfulSyncKhabarovsk : 'Нет подтверждения'}
                         </span>
                       )}
                     </div>
@@ -5998,9 +5204,9 @@ export default function App() {
                         </strong>
                       </div>
                       <div>
-                        <span className={textMuted}>Посл. проверка: </span>
+                        <span className={textMuted}>Посл. попытка: </span>
                         <strong>
-                          {syncStatus.lastCheckedKhabarovsk || 'Только что'}
+                          {syncStatus.lastCheckedKhabarovsk || '—'}
                         </strong>
                       </div>
                     </div>
@@ -6023,7 +5229,7 @@ export default function App() {
                         <strong>Защита от флуда (Rate Limit):</strong> не чаще 1 запроса в 10 секунд при ручном обновлении.
                       </li>
                       <li>
-                        <strong>Экспоненциальный Backoff:</strong> при сбоях сервера ТОГУ интервалы повторов автоматически увеличиваются (30с → 1м → 3м → 10м).
+                        <strong>Фоновые проверки Android:</strong> примерно раз в час с учётом ограничений сети и батареи.
                       </li>
                     </ul>
                   </div>
@@ -6035,7 +5241,7 @@ export default function App() {
                       <span>Честное информирование об ограничениях источника</span>
                     </div>
                     <p className="opacity-90 leading-relaxed">
-                      Официальный сайт ТОГУ (togudv.ru) представляет собой статический веб-портал и <strong>не поддерживает WebSockets или push-события в реальном времени</strong>. Приложение синхронизируется по безопасному интервальному графику и сохраняет локальный снимок при любых неполадках сервера.
+                      Android проверяет страницу выбранной группы при наличии сети. Система может откладывать фоновые проверки для экономии заряда. Сверяйте дату последней успешной загрузки.
                     </p>
                   </div>
                 </div>
@@ -6120,7 +5326,7 @@ export default function App() {
 
                   {syncStatus.errorLogs.length === 0 ? (
                     <div className={`p-6 text-center rounded-xl border ${bgSubtle} opacity-75`}>
-                      Ошибок синхронизации не зафиксировано. Сервер ТОГУ отвечает штатно.
+                      Ошибок синхронизации не зафиксировано.
                     </div>
                   ) : (
                     <div className="space-y-2">
@@ -6146,91 +5352,7 @@ export default function App() {
                 </div>
               )}
 
-              {syncModalTab === 'simulate' && (
-                <div className="space-y-3">
-                  <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs space-y-1 text-amber-200">
-                    <div className="font-bold flex items-center gap-1.5 text-amber-300">
-                      <Sparkles className="w-4 h-4 text-amber-400" />
-                      <span>Интерактивная проверка 5 сценариев синхронизации</span>
-                    </div>
-                    <p className="opacity-90">
-                      Нажмите на любой из сценариев ниже, чтобы в реальном времени смоделировать реакцию системы: детекцию изменений, перепланирование уведомлений, обновление БД или офлайн-fallback.
-                    </p>
-                  </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => handleSimulateSyncScenario('new_lesson')}
-                      className={`p-3 rounded-xl border text-left space-y-1 hover:border-emerald-500 transition-colors ${bgSubtle}`}
-                    >
-                      <div className="font-bold text-xs text-emerald-400 flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>1. Новое занятие</span>
-                      </div>
-                      <p className="text-[11px] opacity-80">
-                        Добавляет 3-ю пару «Автоматизация расчёта конструкций» в понедельник, создаёт уведомление и обновляет БД.
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSimulateSyncScenario('cancel_lesson')}
-                      className={`p-3 rounded-xl border text-left space-y-1 hover:border-rose-500 transition-colors ${bgSubtle}`}
-                    >
-                      <div className="font-bold text-xs text-rose-400 flex items-center gap-1.5">
-                        <Ban className="w-3.5 h-3.5" />
-                        <span>2. Отмена пары</span>
-                      </div>
-                      <p className="text-[11px] opacity-80">
-                        Снимает 1-ю пару с расписания, отменяет запланированное уведомление и выводит предупреждение студенту.
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSimulateSyncScenario('reschedule')}
-                      className={`p-3 rounded-xl border text-left space-y-1 hover:border-amber-500 transition-colors ${bgSubtle}`}
-                    >
-                      <div className="font-bold text-xs text-amber-400 flex items-center gap-1.5">
-                        <ArrowRightLeft className="w-3.5 h-3.5" />
-                        <span>3. Перенос аудитории</span>
-                      </div>
-                      <p className="text-[11px] opacity-80">
-                        Переносит занятие в ауд. 504с и заменяет преподавателя, обновляя постоянную карточку уведомления.
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSimulateSyncScenario('offline_error')}
-                      className={`p-3 rounded-xl border text-left space-y-1 hover:border-rose-400 transition-colors ${bgSubtle}`}
-                    >
-                      <div className="font-bold text-xs text-rose-300 flex items-center gap-1.5">
-                        <ShieldAlert className="w-3.5 h-3.5" />
-                        <span>4. Сбой сайта ТОГУ (503)</span>
-                      </div>
-                      <p className="text-[11px] opacity-80">
-                        Имитирует отказ сервера togudv.ru: сохраняет локальную БД, включает баннер устаревания и логирует ошибку.
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSimulateSyncScenario('resync_recover')}
-                      className={`sm:col-span-2 p-3 rounded-xl border text-left space-y-1 hover:border-blue-400 transition-colors ${bgSubtle}`}
-                    >
-                      <div className="font-bold text-xs text-blue-400 flex items-center gap-1.5">
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        <span>5. Повторная синхронизация и восстановление</span>
-                      </div>
-                      <p className="text-[11px] opacity-80">
-                        Восстанавливает связь, сверяет хэш, сбрасывает счётчик ошибок и возвращает статус «Актуально».
-                      </p>
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
 
             <div className="p-4 border-t border-slate-700/60 flex items-center justify-between">
