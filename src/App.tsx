@@ -1,3 +1,4 @@
+import { useDaySwipe } from './useDaySwipe';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Calendar, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Star, Settings,
   SlidersHorizontal, GraduationCap, Layers, MapPin, X, Search, Check, User, Bell,
@@ -2693,6 +2694,7 @@ export default function App() {
       const d = weekDate(weekSelectedDay);
       d.setDate(d.getDate() + amount);
       setSelectedDateIso(getIsoDateString(d));
+      setWeekSelectedDay(getDayOfWeek1to7(d));
       setWeekViewParity(weekFor(d).parity);
     } else shiftSelectedDate(amount);
   };
@@ -2714,12 +2716,17 @@ export default function App() {
           lessonsCount: getLessonsForWeekday(d.id, weekViewParity).length,
         }))
       : weekDaysStrip;
+  const swipeEnabled = todayPage || (activeTab === 'week' && weekDisplayMode === 'single');
+  const { preview, handlers } = useDaySwipe(swipeEnabled && !modal, step);
+  const highlightedDay = preview ?? days.findIndex(day => day.isSelected);
   const strip = (
-    <div className="strip">
+    <div className="strip" style={{ '--selected-day': highlightedDay } as React.CSSProperties}>
       {days.map((day, i) => (
         <button
           key={day.iso}
           aria-pressed={day.isSelected}
+          data-highlight={highlightedDay === i}
+          aria-label={day.shortName + ', ' + dateTitle(parseIsoDate(day.iso))}
           onClick={() => (activeTab === 'week' ? setWeekSelectedDay(i + 1) : setSelectedDateIso(day.iso))}
         >
           <span>{day.shortName}</span>
@@ -2981,7 +2988,7 @@ export default function App() {
             </button>
           )}
         </header>
-        <section key={activeTab}>
+        <section key={activeTab} className={swipeEnabled ? 'day-swipe' : undefined} {...handlers}>
           {(todayPage || activeTab === 'week') && (
             <>
               <div className="between heading">
