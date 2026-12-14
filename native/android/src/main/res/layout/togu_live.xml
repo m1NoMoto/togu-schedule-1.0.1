@@ -1,0 +1,35 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/live_card" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:paddingLeft="17dp" android:paddingRight="17dp" android:paddingTop="7dp"
+    android:paddingBottom="7dp" android:background="@drawable/togu_card">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:gravity="center_vertical">
+        <TextView android:id="@+id/live_status" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:text="@string/togu_live"
+            android:textSize="12sp" android:textColor="#F4F4F5" android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/live_remaining" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:textColor="#B6B6BE" android:textSize="12sp"
+            android:maxLines="1" android:text="5 × 2"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1.45" android:gravity="center_vertical">
+        <TextView android:id="@+id/live_subject" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:textStyle="bold" android:textSize="19sp"
+            android:textColor="#FFFFFF" android:maxLines="1" android:ellipsize="end"
+            android:text="Расписание"/>
+        <TextView android:id="@+id/live_room" android:layout_width="wrap_content" android:maxWidth="85dp"
+            android:layout_height="wrap_content" android:layout_marginLeft="8dp" android:textStyle="bold"
+            android:textSize="19sp" android:textColor="#FFFFFF" android:maxLines="1" android:ellipsize="end"/>
+    </LinearLayout>
+    <TextView android:id="@+id/live_range" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:gravity="center_vertical" android:textSize="13sp"
+        android:textColor="#B6B6BE" android:maxLines="1" android:ellipsize="end"/>
+    <ProgressBar android:id="@+id/live_bar" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="4dp"
+        android:layout_marginBottom="4dp" android:progressDrawable="@drawable/togu_bar"
+        android:progressTint="#FFFFFF" android:indeterminate="false"/>
+    <TextView android:id="@+id/live_next" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:gravity="center_vertical" android:textColor="#B6B6BE"
+        android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:text="Нажмите, чтобы открыть"/>
+</LinearLayout>

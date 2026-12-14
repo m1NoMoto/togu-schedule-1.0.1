@@ -6,8 +6,13 @@ type Group = { id: string; code: string };
 export const android = Capacitor.getPlatform() === 'android';
 const direct = registerPlugin<{
   read(params: Group & { force: boolean }): Promise<Page>;
+  live(params: Group & { at: number; stale: boolean; slots: {
+    start: number; end: number; subject: string; room: string;
+  }[] }): Promise<void>;
   watch(params: Group & { alerts: boolean }): Promise<void>;
 }>('ToguDirect');
+
+export const updateLive = (data: Parameters<typeof direct.live>[0]) => direct.live(data);
 
 export function watchGroup({ id, code }: Group, alerts: boolean) {
   return android ? direct.watch({ id, code, alerts }) : Promise.resolve();

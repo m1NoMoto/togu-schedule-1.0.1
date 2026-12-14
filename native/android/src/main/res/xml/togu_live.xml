@@ -1,0 +1,6 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="320dp" android:minHeight="110dp"
+    android:targetCellWidth="5" android:targetCellHeight="2"
+    android:minResizeWidth="240dp" android:resizeMode="horizontal"
+    android:initialLayout="@layout/togu_live" android:previewLayout="@layout/togu_live"
+    android:updatePeriodMillis="1800000" android:widgetCategory="home_screen"/>

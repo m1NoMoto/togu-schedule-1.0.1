@@ -41,3 +41,19 @@ assert.ok(recovered.changes.some(c=>c.changeType==="rescheduled_time"));
 assert.ok(app.selectGroupScheduleFromDb(db,group.id).lessons.some(l=>l.startTime==='08:35'));
 assert.equal((await sync(html.replace('Осень 2026','Весна 2027'))).changes.length,0);
 console.log('Проверены первая загрузка, кэш, сбой, изоляция групп, восстановление и смена семестра');
+
+// Projection used by the Android home screen, independent of the selected UI date.
+const meta = {sourceKind:'official_live', serverWeekLabel:'Ч', serverWeekParity:'odd',
+  lastSyncedAtIso:'2026-12-13T16:00:00Z'};
+const monday = {dayOfWeek:1, weekParity:'odd', subgroup:'1', startTime:'08:30', endTime:'10:00',
+  subject:'A', room:'101', dateFrom:'2026-12-14', dateTo:'2026-12-21'};
+const slots = app.liveSlots('2026-12-14', [
+  monday, {...monday, subgroup:'2'}, {...monday, overrideStatus:'cancelled'},
+  {...monday, subgroup:'all', weekParity:'even', subject:'B'},
+  {...monday, overrideStatus:'rescheduled', overrideNewDate:'2026-12-16', overrideNewRoomCode:'202'}
+], '1', meta);
+assert.deepEqual(slots.map(s=>[s.subject,s.room,new Date(s.start).toISOString()]),[
+  ['A','101','2026-12-13T22:30:00.000Z'],
+  ['A','202','2026-12-15T22:30:00.000Z'],
+  ['B','101','2026-12-20T22:30:00.000Z']
+]);

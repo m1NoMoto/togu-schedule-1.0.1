@@ -19,6 +19,13 @@ public class ToguDirect extends Plugin {
     }
 
     @PluginMethod
+    public void live(PluginCall call) {
+        Portal.prefs(getContext()).edit().putString("live", call.getData().toString()).apply();
+        LiveWidget.refresh(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
     public void watch(PluginCall call) {
         String id = call.getString("id","");
         Portal.prefs(getContext()).edit().putString("active",id).putString("code",call.getString("code",""))

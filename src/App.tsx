@@ -5,7 +5,7 @@ import { Calendar, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Star, S
   RefreshCw, ArrowUpRight, FileText, Moon, List, Upload, BookOpen, Clock, Users,
   CalendarCheck, AlertCircle } from 'lucide-react';
 
-import { android, portal, watchGroup } from './services/portal';
+import { android, portal, watchGroup, updateLive } from './services/portal';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import {
   inferGroupMetadata, parseOfficialGroupsHtml, parseOfficialScheduleHtml,
@@ -2453,6 +2453,19 @@ export default function App() {
   };
 
   const groupLessons: LessonItem[] = dbGroupData.lessons;
+
+  useEffect(() => {
+    if (!android) return;
+    const verified = scheduleMeta?.sourceKind === 'official_live' &&
+      scheduleMeta.groupId === activeGroup.id && scheduleMeta.groupCode.replace(/\s/g, '').toLowerCase() === activeGroup.code.replace(/\s/g, '').toLowerCase();
+    void updateLive({
+      id: activeGroup.id, code: activeGroup.code,
+      at: verified ? Date.parse(scheduleMeta.lastSyncedAtIso) : 0,
+      stale: syncStatus.isStale || Boolean(scheduleError),
+      slots: verified ? liveSlots(realTodayIso, groupLessons, settings.subgroup, scheduleMeta) : [],
+    }).catch(() => showToast('Не удалось обновить виджет'));
+  }, [activeGroup.id, activeGroup.code, scheduleMeta, groupLessons, settings.subgroup, realTodayIso,
+      syncStatus.isStale, scheduleError]);
   const calendarEvents: ParsedCalendarEvent[] = useMemo(() => {
     return scheduleMeta ? dbGroupData.calendarEvents : [];
   }, [scheduleMeta, dbGroupData.calendarEvents]);
@@ -3468,6 +3481,30 @@ export default function App() {
       </dialog>
     </div>
   );
+}
+
+// Send only display fields. The launcher can advance through these offline without a WebView.
+export function liveSlots(today: string, lessons: LessonItem[], subgroup: SubgroupFilter, meta: DbGroupSyncMeta) {
+  const slots = [];
+  const day = parseIsoDate(today);
+  for (let i = 0; i < 28; i++, day.setDate(day.getDate() + 1)) {
+    const iso = getIsoDateString(day);
+    const { parity } = getAcademicWeekInfo(day, meta);
+    for (const l of lessons) {
+      if (l.overrideStatus === 'cancelled') continue;
+      if (subgroup !== 'all' && l.subgroup && l.subgroup !== 'all' && subgroup !== l.subgroup) continue;
+      if (l.overrideNewDate) {
+        if (l.overrideNewDate !== iso) continue;
+      } else if (l.dayOfWeek !== getDayOfWeek1to7(day) ||
+        (l.dateFrom && iso < l.dateFrom) || (l.dateTo && iso > l.dateTo) ||
+        (l.weekParity !== 'both' && l.weekParity !== parity)) continue;
+      const start = toKhabarovskEpochMs(iso, l.overrideNewStartTime || l.startTime);
+      const end = toKhabarovskEpochMs(iso, endOf(l));
+      const suffix = subgroup === 'all' && l.subgroup && l.subgroup !== 'all' ? ' · ' + l.subgroup + ' п/г' : '';
+      if (end > start) slots.push({ start, end, subject: l.subject + suffix, room: l.overrideNewRoomCode || l.room });
+    }
+  }
+  return slots.sort((a, b) => a.start - b.start);
 }
 
 function endOf(l: LessonItem) {

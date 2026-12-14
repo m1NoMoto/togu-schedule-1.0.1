@@ -84,6 +84,7 @@ final class Portal {
             String fingerprint = SchedulePage.signature(page,id,code);
             String semester = page.select("p.semester").text();
             String previous = p.getString(key+":rows", null);
+            if (!fingerprint.equals(previous)) edit.putLong(key+":changedAt",at);
             changed = previous != null && !previous.equals(fingerprint) && semester.equals(p.getString(key+":term",""));
             edit.putString(key+":rows",fingerprint).putString(key+":term",semester);
         }
