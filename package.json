@@ -1,7 +1,7 @@
 {
   "name": "togu-schedule",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Расписание занятий Тихоокеанского государственного университета (ТОГУ) с парсером официального источника togudv.ru",
   "type": "module",
   "scripts": {
@@ -9,14 +9,17 @@
     "build": "vite build",
     "preview": "vite preview",
     "server": "node server/toguServer.mjs",
-    "test": "npm run test:parser && npm run test:sync && npm run test:release",
+    "test": "npm run test:parser && npm run test:sync && npm run test:release && npm run test:campus",
     "test:parser": "node tests/verify_togu_parser.mjs",
     "test:sync": "node tests/verify_direct_sync.mjs && node tests/verify_sync_engine.mjs",
     "test:release": "node tests/verify_release_readiness.mjs",
-    "android:sync": "npm run build && node scripts/prepare-android.mjs"
+    "android:sync": "npm run build && node scripts/prepare-android.mjs",
+    "capacitor:sync:after": "node scripts/android-version.mjs",
+    "test:campus": "node tests/verify_campus.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "8.1.3",
     "@capacitor/cli": "^8.7.1",
     "@capacitor/core": "^8.7.1",
     "@capacitor/local-notifications": "^8.3.1",
@@ -24,11 +27,13 @@
     "lucide-react": "^0.454.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "three": "0.180.0",
     "togu-direct": "file:./native"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@types/three": "0.180.0",
     "@vitejs/plugin-react": "^4.3.3",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.47",

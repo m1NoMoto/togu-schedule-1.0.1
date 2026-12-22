@@ -1,0 +1,257 @@
+{
+  "links": {
+    "library": [
+      "ТОГУ · библиотека первокурсникам",
+      "29.09.2026",
+      "https://t.me/pacificnationaluniversity/13246"
+    ],
+    "schedule": [
+      "ТОГУ · КН(б)–11, осенний семестр 2021/22",
+      "архив 25.10.2021",
+      "https://web.archive.org/web/20211025141538/https://pnu.edu.ru/rasp/groups/66500/"
+    ],
+    "arts": [
+      "ТОГУ · выставочный зал",
+      "01.12.2026",
+      "https://t.me/pacificnationaluniversity/13658"
+    ],
+    "hall": [
+      "ТОГУ · программа недели университета",
+      "14.10.2024",
+      "https://t.me/pacificnationaluniversity/7059"
+    ],
+    "sport": [
+      "TOGULIFE и студсовет · пять мини-экскурсий",
+      "10.02.2025",
+      "https://t.me/pacificnationaluniversity/8128"
+    ],
+    "meeting": [
+      "ТОГУ · встреча в 117л",
+      "21.10.2026",
+      "https://t.me/pacificnationaluniversity/13416"
+    ],
+    "dept": [
+      "ТОГУ · департамент приёма и приёмная комиссия",
+      "приём 2026",
+      "https://abiturtogu.ru/allaboutuniversity"
+    ],
+    "lecture": [
+      "ТОГУ · мероприятия на 9 ноября",
+      "08.11.2026",
+      "https://t.me/pacificnationaluniversity/13508"
+    ],
+    "book": [
+      "ТОГУ · Справочник студента 2025, PDF",
+      "01.09.2025",
+      "https://disk.yandex.ru/i/0cqz8buUM3cHjA"
+    ],
+    "conf": [
+      "ТОГУ · день открытых дверей",
+      "22.11.2025",
+      "https://t.me/pacificnationaluniversity/10732"
+    ],
+    "num": [
+      "ТОГУ · как читать номер в расписании",
+      "10.01.2025",
+      "https://t.me/pacificnationaluniversity/7846"
+    ],
+    "map": [
+      "RomixTheCat · GeoJSON и граф",
+      "13.12.2026",
+      "https://github.com/RomixTheCat/togu-map-gis/tree/fc1afffb3a0b02fb361489fe6066d0434c026c19"
+    ],
+    "access": [
+      "ТОГУ · паспорт доступности учебного здания, PDF",
+      "2019",
+      "https://web.archive.org/web/20210411193342/https://pnu.edu.ru/media/filer_public/84/09/8409e3e5-a3f1-483d-862b-d75808684715/1-uch.pdf"
+    ],
+    "stairs": [
+      "ТОГУ · выставка на лестнице",
+      "25.02.2026",
+      "https://t.me/pacificnationaluniversity/11601"
+    ],
+    "post": [
+      "ТОГУ · холл у входа в правое крыло",
+      "16.01.2026",
+      "https://t.me/pacificnationaluniversity/11214"
+    ],
+    "hall2": [
+      "ТОГУ · «Пятак»",
+      "02.09.2025",
+      "https://t.me/pacificnationaluniversity/9912"
+    ],
+    "lections": [
+      "ТОГУ · июльские лекции",
+      "11.07.2024",
+      "https://t.me/pacificnationaluniversity/6369"
+    ],
+    "math": [
+      "ТОГУ · фестиваль математики",
+      "08.10.2025",
+      "https://t.me/pacificnationaluniversity/10220"
+    ],
+    "career": [
+      "ТОГУ · встреча со студентами",
+      "16.12.2025",
+      "https://t.me/pacificnationaluniversity/10964"
+    ],
+    "pedagogy": [
+      "ТОГУ · конференция для педагогов",
+      "31.03.2026",
+      "https://t.me/pacificnationaluniversity/11877"
+    ],
+    "wing1": [
+      "ТОГУ · аудитории в левом крыле",
+      "14.09.2026",
+      "https://t.me/pacificnationaluniversity/13140"
+    ],
+    "life": [
+      "TOGULIFE · «Здравствуй, ТОГУ!»",
+      "31.08.2020",
+      "https://web.archive.org/web/20220512070914/http://togulife.ru/news/3318"
+    ],
+    "yandex": [
+      "Яндекс Карты · организации в доме 136",
+      "просмотр 18.12.2026",
+      "https://yandex.com/maps/76/khabarovsk/house/tikhookeanskaya_ulitsa_136/ZUoDaAdlS0EFX0Jua2J0cnxqbAk=/inside/"
+    ],
+    "special": [
+      "ТОГУ · доступная среда",
+      "архив 18.09.2021",
+      "https://web.archive.org/web/20210918035333/https://pnu.edu.ru/ru/sveden/ovz/"
+    ],
+    "event": [
+      "ТОГУ · схема мероприятия в центре второго этажа",
+      "07.09.2026",
+      "https://t.me/pacificnationaluniversity/13083"
+    ]
+  },
+  "codes": {
+    "114п": [
+      "library",
+      "special"
+    ],
+    "218па": [
+      "library",
+      "special"
+    ],
+    "257ц": [
+      "library",
+      "special",
+      "pedagogy"
+    ],
+    "227л": [
+      "library",
+      "special"
+    ],
+    "101ца": [
+      "schedule"
+    ],
+    "121п": [
+      "schedule"
+    ],
+    "220па": [
+      "schedule"
+    ],
+    "234п": [
+      "schedule"
+    ],
+    "302ц": [
+      "schedule"
+    ],
+    "303п": [
+      "schedule"
+    ],
+    "311п": [
+      "schedule"
+    ],
+    "316п": [
+      "schedule"
+    ],
+    "403л": [
+      "schedule"
+    ],
+    "405л": [
+      "schedule"
+    ],
+    "437ц": [
+      "schedule"
+    ],
+    "429ц": [
+      "arts"
+    ],
+    "315л": [
+      "lecture",
+      "hall",
+      "math"
+    ],
+    "224л": [
+      "sport"
+    ],
+    "226л": [
+      "sport"
+    ],
+    "117л": [
+      "meeting",
+      "hall"
+    ],
+    "233ц": [
+      "dept"
+    ],
+    "245л": [
+      "book"
+    ],
+    "211ц": [
+      "book"
+    ],
+    "412п": [
+      "book"
+    ],
+    "226п": [
+      "book"
+    ],
+    "228п": [
+      "book"
+    ],
+    "230п": [
+      "book"
+    ],
+    "322ц": [
+      "book"
+    ],
+    "225п": [
+      "math",
+      "lections"
+    ],
+    "227п": [
+      "lections"
+    ],
+    "314п": [
+      "career"
+    ],
+    "415ц": [
+      "pedagogy"
+    ],
+    "124л": [
+      "wing1",
+      "life"
+    ],
+    "239л": [
+      "book"
+    ],
+    "113ла": [
+      "life"
+    ],
+    "247ц": [
+      "yandex"
+    ]
+  },
+  "notes": {
+    "113ла": "По памятке 2020 года вход через 113л, на плане есть дверь в коридор. Маршрут отключён до сверки.",
+    "239л": "Справочник 2025 года указывает здесь медпункт, схема — аудиторию. Назначение требует сверки.",
+    "218па": "ТОГУ указывает здесь библиотеку. Название зала менялось в публикациях."
+  },
+  "blocked": [
+    "113ла"
+  ]
+}

@@ -1,9 +1,12 @@
+import { App as NativeApp } from '@capacitor/app';
+import { version } from '../package.json';
+import { lessonDestination, campusRoom } from './campus/room';
 import { useDaySwipe } from './useDaySwipe';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Calendar, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Star, Settings,
   SlidersHorizontal, GraduationCap, Layers, MapPin, X, Search, Check, User, Bell,
   RefreshCw, ArrowUpRight, FileText, Moon, List, Upload, BookOpen, Clock, Users,
-  CalendarCheck, AlertCircle } from 'lucide-react';
+  Map as MapIcon, CalendarCheck, AlertCircle } from 'lucide-react';
 
 import { android, portal, watchGroup, updateLive } from './services/portal';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -2050,7 +2053,30 @@ function cachedCatalog(): { items: StudentGroup[]; at: number } | null {
   } catch { return null; }
 }
 
+const Campus = React.lazy(() => import('./campus/Campus'));
+
 export default function App() {
+  const [campus, setCampus] = useState<string | null>(null);
+  useEffect(() => {
+    if (!android || campus === null) return;
+    void NativeApp.toggleBackButtonHandler({ enabled: true }).catch(() => {});
+    return () => { void NativeApp.toggleBackButtonHandler({ enabled: false }).catch(() => {}); };
+  }, [campus]);
+  const openCampus = (room = '') => {
+    // One entry for the full-screen map. Capacitor's Back returns to the same date and lesson.
+    window.history.pushState({ toguCampus: true }, '');
+    setCampus(room);
+  };
+  const exitCampus = () => {
+    if (window.history.state?.toguCampus) window.history.back();
+    setCampus(null);
+  };
+  useEffect(() => {
+    const back = () => setCampus(null);
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, []);
+
   // Живые часы Хабаровска (обновляются каждые 30 секунд)
   const [khabarovskClock, setKhabarovskClock] = useState<KhabarovskClockState>(() =>
     getCurrentKhabarovskClock(),
@@ -2669,6 +2695,7 @@ export default function App() {
     { id: 'today', name: 'Сегодня', icon: CalendarCheck },
     { id: 'week', name: 'Неделя', icon: Layers },
     { id: 'calendar', name: 'Календарь', icon: CalendarDays },
+    { id: 'campus', name: 'Карта', icon: MapIcon },
     { id: 'settings', name: 'Настройки', icon: Settings },
   ] as const;
   const todayPage = activeTab === 'today';
@@ -2798,6 +2825,12 @@ export default function App() {
         .filter(Boolean)
         .join(' · ');
       const room = l.isOnline ? 'Онлайн' : l.overrideNewRoomCode || l.room;
+      const destination = lessonDestination(l);
+      const location = destination ? (
+        <button className="campusRoom" aria-label={'На карте · ' + room} onClick={() => openCampus(destination)}>
+          <MapPin />{room}
+        </button>
+      ) : <span><MapPin />{room}</span>;
       const idx = items.indexOf(l);
       const label = cancelled ? 'Отменено' : moved ? 'Перенос ' + (l.overrideNewDate || '') : '';
       const note = customNotes[l.id];
@@ -2814,7 +2847,8 @@ export default function App() {
             idx > 0 &&
             items[idx - 1].pairNumber === 3 &&
             phases[idx - 1] === 'next' && <small className="gap">Большая перемена · 30 мин</small>}
-          <button className={hero ? 'hero' : 'lesson'} onClick={() => handleInspectLesson(l)}>
+          <div className={hero ? 'hero' : 'lesson'}>
+            <button className="inspectLesson" aria-label={l.subject + ' · ' + start + ' · ' + room} onClick={() => handleInspectLesson(l)} />
             {hero ? (
               <>
                 <div className="between">
@@ -2826,10 +2860,7 @@ export default function App() {
                 </div>
                 <h2>{l.subject}</h2>
                 <div className="facts">
-                  <span>
-                    <MapPin />
-                    {room}
-                  </span>
+                  {location}
                   <span>{info}</span>
                 </div>
                 {l.teacher && (
@@ -2860,10 +2891,7 @@ export default function App() {
                   {label && <small>{label}</small>}
                   <strong className={cancelled ? 'cancelled' : ''}>{l.subject}</strong>
                   <div className="facts">
-                    <span>
-                      <MapPin />
-                      {room}
-                    </span>
+                    {location}
                     <span>{info}</span>
                   </div>
                   {!settings.compactCards && l.teacher && <small>{l.teacher}</small>}
@@ -2877,7 +2905,7 @@ export default function App() {
                 {note}
               </span>
             )}
-          </button>
+          </div>
         </React.Fragment>
       );
     };
@@ -2942,7 +2970,11 @@ export default function App() {
   const nav = (
     <nav aria-label="Основная навигация">
       {tabs.map(({ id, name, icon: Icon }) => (
-        <button key={id} aria-current={activeTab === id ? 'page' : undefined} onClick={() => go(id)}>
+        <button
+          key={id}
+          aria-current={activeTab === id ? 'page' : undefined}
+          onClick={() => id === 'campus' ? openCampus() : go(id)}
+        >
           <Icon />
           {name}
         </button>
@@ -3122,7 +3154,11 @@ export default function App() {
                       </small>
                       <strong>{e.subject}</strong>
                       <p>
-                        {e.eventTypeShort} · {e.room} · {e.teacher}
+                        {e.eventTypeShort} · {campusRoom(e.room) ? (
+                          <button className="campusRoom" onClick={() => openCampus(campusRoom(e.room))}>
+                            <MapPin />{e.room}
+                          </button>
+                        ) : e.room} · {e.teacher}
                       </p>
                     </article>
                   ))}
@@ -3224,6 +3260,7 @@ export default function App() {
                   <ChevronRight />
                 </button>
               </div>
+              <p>ТОГУ Minimal · {version}</p>
             </>
           )}
         </section>
@@ -3401,8 +3438,14 @@ export default function App() {
               </h3>
               <h2>{inspectedLesson.subject}</h2>
               <p>
-                {inspectedLesson.room} · {inspectedLesson.building}
+                {inspectedLesson.overrideNewRoomCode || inspectedLesson.room}
+                {!inspectedLesson.overrideNewRoomCode && ' · ' + inspectedLesson.building}
               </p>
+              {lessonDestination(inspectedLesson) && (
+                <button className="row mapLesson" onClick={() => openCampus(lessonDestination(inspectedLesson))}>
+                  <MapIcon />Показать на карте<ChevronRight />
+                </button>
+              )}
               <p>
                 {inspectedLesson.teacher} {inspectedLesson.teacherTitle}
               </p>
@@ -3479,6 +3522,11 @@ export default function App() {
           )}
         </div>
       </dialog>
+      {campus !== null && (
+        <React.Suspense fallback={<div role="status" className="toast">Открываем карту…</div>}>
+          <Campus room={campus} exit={exitCampus} />
+        </React.Suspense>
+      )}
     </div>
   );
 }

@@ -431,13 +431,13 @@ async function runReleaseReadinessSuite() {
     const navs = [...markup.matchAll(/<nav[^>]*>(.*?)<\/nav>/gs)];
     assert.equal(navs.length, 2);
     for (const [,nav] of navs) {
-      assert.equal(nav.match(/<button/g).length,4);
-      for(const label of ['Сегодня','Неделя','Календарь','Настройки']) assert.ok(nav.includes(label));
+      assert.equal(nav.match(/<button/g).length,5);
+      for(const label of ['Сегодня','Неделя','Календарь','Карта','Настройки']) assert.ok(nav.includes(label));
     }
     assert.ok(markup.includes('Выбрать группу'));
     assert.doesNotMatch(markup,/Демо|Сейчас в ХБР|Проверено у ТОГУ|Журнал и тесты/i);
   }
-  console.log('  ✔ Проверены четыре пункта навигации и вывод трёх тем.\n');
+  console.log('  ✔ Проверены пять пунктов навигации и вывод трёх тем.\n');
   passedBlocks++;
 
   // --------------------------------------------------------------------------
